@@ -14,6 +14,8 @@ type HobbyDates = Record<string, string>;
 
 export const hobbies = {
   badminton: {
+    // Set to true to bring the Badminton card back.
+    enabled: false,
     title: "Badminton",
     mediaDir: "hobbies/badminton",
     captions: {} as HobbyCaptions,
