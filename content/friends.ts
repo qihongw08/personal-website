@@ -42,7 +42,7 @@ export const friendLinkedins: Record<string, FriendTag[]> = {
   "https://www.linkedin.com/in/quntao-zheng": ["HIGH SCHOOL BUDDY"],
   "https://www.linkedin.com/in/jiaxi-pan-553a742bb": ["HIGH SCHOOL BUDDY"],
   "https://www.linkedin.com/in/yingyi-guan9": ["HIGH SCHOOL BUDDY"],
-  "https://www.linkedin.com/in/kelly-chen-a54119204": ["HIGH SCHOOL BUDDY"],
+  "https://www.linkedin.com/in/kelly-c-a54119204": ["HIGH SCHOOL BUDDY"],
   "https://www.linkedin.com/in/xiaolesu": ["COLLEGE BUDDY", "HACKMIT 2025"],
   "https://www.linkedin.com/in/vivianzou1": ["COLLEGE BUDDY"],
   "https://www.linkedin.com/in/sanjana-singhania": ["COLLEGE BUDDY"],
