@@ -39,6 +39,8 @@ export type Project = {
    * Recommended for `Deployed` projects.
    */
   liveUrl?: string;
+  // Shows a "Download on the App Store" badge instead of the Live button.
+  appStoreUrl?: string;
   /**
    * Date range for the activity sparkline.
    * Accepts "YYYY/MM-YYYY/MM" or "YYYY/MM/DD-YYYY/MM/DD".
@@ -77,13 +79,13 @@ export const projects: Project[] = [
     },
   },
   {
-    name: "Restaumap",
+    name: "ToFi",
     status: "Deployed",
     description:
-      "Paste a Xiaohongshu or Instagram link and Restaumap extracts the restaurant info into your collection. Interactive map showing extracted restaurants and logs. Create groups so friends can save and log places together.",
-    tags: ["TypeScript", "Next.js", "Mapbox"],
-    source: { kind: "single", owner: "qihongw08", repo: "restaumap" },
-    liveUrl: "https://restaumap.us",
+      "Every account you have, in one number. ToFi pulls checking, credit cards, and brokerages into a live net worth, auto-categorizes spending, and keeps transfers and reimbursements out of your budget so the totals reflect real money leaving.",
+    tags: ["React Native", "tRPC", "Supabase", "Plaid"],
+    source: { kind: "single", owner: "ToFi-App", repo: "tofi" },
+    appStoreUrl: "https://apps.apple.com/us/app/tofi/id6797382662",
   },
   {
     name: "Karp",

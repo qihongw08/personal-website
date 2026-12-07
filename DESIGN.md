@@ -194,6 +194,9 @@ border-bottom: 1px dashed rgba(8,145,178,0.3)
 color: var(--brand)
 ```
 
+### App Store badge
+Project cards with an `appStoreUrl` show a compact "Download on the App Store" badge in place of the Live button. It matches the card's other icon buttons: `h-8 rounded-lg`, `--glass-border` border, `rgba(0,0,0,0.03)` background, `--ink` text (`--ink-muted` for the small "Download on the" line), and on hover `--glass-border-hover` + `--brand` text. Apple mark + two-line label.
+
 ### Section Header
 Left-aligned title, display font, thin horizontal rule extending right.
 Defined as `<SectionHeader>` in `components/shared/`.
