@@ -13,11 +13,13 @@ export async function Hobbies() {
 
   const [badmintonMedia, hikingMedia, edmMedia, hackathonMedia] =
     await Promise.all([
-      scanMedia(
-        hobbies.badminton.mediaDir,
-        hobbies.badminton.captions,
-        hobbies.badminton.dates,
-      ),
+      hobbies.badminton.enabled
+        ? scanMedia(
+            hobbies.badminton.mediaDir,
+            hobbies.badminton.captions,
+            hobbies.badminton.dates,
+          )
+        : [],
       scanMedia(
         hobbies.hiking.mediaDir,
         hobbies.hiking.captions,
@@ -39,32 +41,41 @@ export async function Hobbies() {
       <FadeInWhenVisible>
         <SectionHeader title="Hobbies" />
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        {/* Without Badminton, dense flow pulls Hiking + EDM up beside League. */}
+        <div
+          className={`grid grid-cols-1 gap-3 md:grid-cols-4 ${hobbies.badminton.enabled ? "" : "md:grid-flow-dense"}`}
+        >
           {/* League of Legends — 2x2 on md+, live Riot API */}
-          <Suspense fallback={<div className="glass-card animate-pulse rounded-xl md:col-span-2 md:row-span-2" />}>
+          <Suspense
+            fallback={
+              <div className="glass-card animate-pulse rounded-xl md:col-span-2 md:row-span-2" />
+            }
+          >
             <LeagueCard />
           </Suspense>
 
           {/* Badminton — 2x2 on md+ */}
-          <div className={`${cardBase} !p-0 md:col-span-2 md:row-span-2`}>
-            <div className="flex items-center gap-3 px-6 pt-5 pb-2">
-              <div
-                className="flex h-8 w-8 items-center justify-center rounded-lg"
-                style={{
-                  background: "rgba(8,145,178,0.08)",
-                  border: "1px solid rgba(8,145,178,0.15)",
-                }}
-              >
-                <Feather size={14} className="text-[var(--brand)]" />
+          {hobbies.badminton.enabled && (
+            <div className={`${cardBase} !p-0 md:col-span-2 md:row-span-2`}>
+              <div className="flex items-center gap-3 px-6 pt-5 pb-2">
+                <div
+                  className="flex h-8 w-8 items-center justify-center rounded-lg"
+                  style={{
+                    background: "rgba(8,145,178,0.08)",
+                    border: "1px solid rgba(8,145,178,0.15)",
+                  }}
+                >
+                  <Feather size={14} className="text-[var(--brand)]" />
+                </div>
+                <h3 className="m-0 font-display text-[22px] font-bold text-[var(--ink)]">
+                  {hobbies.badminton.title}
+                </h3>
               </div>
-              <h3 className="m-0 font-display text-[22px] font-bold text-[var(--ink)]">
-                {hobbies.badminton.title}
-              </h3>
+              <div className="p-3 pt-0">
+                <MediaViewer media={badmintonMedia} variant="wall" />
+              </div>
             </div>
-            <div className="p-3 pt-0">
-              <MediaViewer media={badmintonMedia} variant="wall" />
-            </div>
-          </div>
+          )}
 
           {/* Hackathons — full width strip */}
           <div className={`${cardBase} col-span-full`}>
@@ -144,7 +155,11 @@ export async function Hobbies() {
           </div>
 
           {/* KuGou top played */}
-          <Suspense fallback={<div className="glass-card col-span-full h-48 animate-pulse rounded-xl" />}>
+          <Suspense
+            fallback={
+              <div className="glass-card col-span-full h-48 animate-pulse rounded-xl" />
+            }
+          >
             <TopPlayed />
           </Suspense>
         </div>
