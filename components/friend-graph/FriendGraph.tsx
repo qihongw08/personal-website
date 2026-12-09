@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   computeGraph,
@@ -17,6 +17,31 @@ import type {
   RootGraphNode,
   Vec,
 } from "./types";
+
+// Scoped keyframes live here (not in a global stylesheet) so the component
+// stays drop-in portable.
+const FRIEND_GRAPH_CSS = `
+@keyframes fg-ripple {
+  0% { transform: scale(1); opacity: 0; }
+  20% { opacity: 0.35; }
+  100% { transform: scale(var(--fg-ripple-scale, 2)); opacity: 0; }
+}
+@keyframes fg-dash-flow {
+  to { stroke-dashoffset: -12; }
+}
+.fg-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: fg-ripple 3.9s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+.fg-dash-flow {
+  animation: fg-dash-flow 1.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-ripple, .fg-dash-flow { animation: none; }
+}
+`;
 
 const TILE_RADIUS = 14;
 const ROOT_RADIUS = 18;
@@ -938,6 +963,9 @@ export function FriendGraph<T extends string = string>({
     [baseLayout.edges, nodesById],
   );
 
+  const viewBoxAttr = `${baseLayout.viewBox.x} ${baseLayout.viewBox.y} ${baseLayout.viewBox.width} ${baseLayout.viewBox.height}`;
+  const viewTransform = `translate(${view.tx} ${view.ty}) scale(${view.scale})`;
+
   return (
     <div
       ref={containerRef}
@@ -953,34 +981,18 @@ export function FriendGraph<T extends string = string>({
         touchAction: engaged ? "none" : "pan-y",
       }}
     >
+      <style>{FRIEND_GRAPH_CSS}</style>
+      {/* Three stacked SVGs sharing one viewBox + pan/zoom transform. Each is
+          its own compositor layer, so the looping ripples and dashed edges
+          repaint only the middle layer — not the blurred tag blobs underneath
+          or the HTML tiles on top. */}
       <svg
-        ref={svgRef}
-        viewBox={`${baseLayout.viewBox.x} ${baseLayout.viewBox.y} ${baseLayout.viewBox.width} ${baseLayout.viewBox.height}`}
+        aria-hidden
+        viewBox={viewBoxAttr}
         preserveAspectRatio="xMidYMid meet"
-        role="img"
-        aria-label={`Friend network graph with ${friends.length} connections.`}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        style={{
-          width: "100%",
-          height,
-          display: "block",
-          overflow: "hidden",
-          cursor: panning ? "grabbing" : engaged ? "grab" : "pointer",
-          userSelect: "none",
-          touchAction: engaged ? "none" : "pan-y",
-        }}
+        className="pointer-events-none absolute inset-0"
+        style={{ width: "100%", height, overflow: "hidden", willChange: "transform" }}
       >
-        <rect
-          x={baseLayout.viewBox.x}
-          y={baseLayout.viewBox.y}
-          width={baseLayout.viewBox.width}
-          height={baseLayout.viewBox.height}
-          fill="transparent"
-        />
-
         <defs>
           {/* Gaussian blur used for the tag blobs — gives the hull edges
               a soft watercolor bleed instead of a sharp polygon outline,
@@ -995,8 +1007,7 @@ export function FriendGraph<T extends string = string>({
             <feGaussianBlur stdDeviation="14" />
           </filter>
         </defs>
-
-        <g transform={`translate(${view.tx} ${view.ty}) scale(${view.scale})`}>
+        <g transform={viewTransform}>
           {/* Tag blob shapes — rendered inside a blur filter so the hull
               edges bleed like ink on rice paper. Skip filter on mobile:
               SVG feGaussianBlur with stdDeviation=14 is a massive per-frame
@@ -1035,50 +1046,6 @@ export function FriendGraph<T extends string = string>({
               );
             })}
           </g>
-
-          {/* Water ripples pulsing outward from the root — three concentric
-              rings on staggered loops evoke a dropped stone on still water.
-              Skip on narrow viewports: animating the SVG `r` attribute forces
-              layout each frame on many mobile browsers and chews battery. */}
-          {!reduceMotion &&
-            !isNarrow &&
-            isVisible &&
-            (() => {
-              const rootN = nodes.find(
-                (n): n is RootGraphNode => n.kind === "root",
-              );
-              if (!rootN) return null;
-              const cx = rootN.position.x + rootN.width / 2;
-              const cy = rootN.position.y + rootN.height / 2;
-              const baseR = Math.max(rootN.width, rootN.height) / 2 + 14;
-              return (
-                <g style={{ pointerEvents: "none" }}>
-                  {[0, 1.3, 2.6].map((delay) => (
-                    <motion.circle
-                      key={`ripple-${delay}`}
-                      cx={cx}
-                      cy={cy}
-                      fill="none"
-                      stroke={rootAccent}
-                      strokeWidth={1.5}
-                      initial={{ r: baseR, opacity: 0 }}
-                      animate={{
-                        r: [baseR, baseR + 140],
-                        opacity: [0, 0.35, 0],
-                      }}
-                      transition={{
-                        duration: 3.9,
-                        delay,
-                        repeat: Infinity,
-                        ease: [0.22, 0.61, 0.36, 1],
-                        times: [0, 0.2, 1],
-                      }}
-                    />
-                  ))}
-                </g>
-              );
-            })()}
-
           {/* Tag labels — rendered outside the blur filter so they stay
               crisp against the softened hull. */}
           {tagBlobs.map((blob) => {
@@ -1109,7 +1076,55 @@ export function FriendGraph<T extends string = string>({
               </text>
             );
           })}
-
+        </g>
+      </svg>
+      <svg
+        aria-hidden
+        viewBox={viewBoxAttr}
+        preserveAspectRatio="xMidYMid meet"
+        className="pointer-events-none absolute inset-0"
+        style={{ width: "100%", height, overflow: "hidden", willChange: "transform" }}
+      >
+        <g transform={viewTransform}>
+          {/* Water ripples pulsing outward from the root — three concentric
+              rings on staggered loops evoke a dropped stone on still water.
+              Animated with a CSS transform (no JS per frame). Skipped on
+              narrow viewports to save battery. */}
+          {!reduceMotion &&
+            !isNarrow &&
+            isVisible &&
+            (() => {
+              const rootN = nodes.find(
+                (n): n is RootGraphNode => n.kind === "root",
+              );
+              if (!rootN) return null;
+              const cx = rootN.position.x + rootN.width / 2;
+              const cy = rootN.position.y + rootN.height / 2;
+              const baseR = Math.max(rootN.width, rootN.height) / 2 + 14;
+              return (
+                <g style={{ pointerEvents: "none" }}>
+                  {[0, 1.3, 2.6].map((delay) => (
+                    <circle
+                      key={`ripple-${delay}`}
+                      className="fg-ripple"
+                      cx={cx}
+                      cy={cy}
+                      r={baseR}
+                      fill="none"
+                      stroke={rootAccent}
+                      strokeWidth={1.5}
+                      vectorEffect="non-scaling-stroke"
+                      style={
+                        {
+                          "--fg-ripple-scale": (baseR + 140) / baseR,
+                          animationDelay: `${delay}s`,
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </g>
+              );
+            })()}
           {/* MST edges — drawn first so tiles sit above them. Root edges
               render as a dotted line whose dots flow toward the root, so
               the hub connection reads as "active"; friend↔friend edges
@@ -1117,11 +1132,16 @@ export function FriendGraph<T extends string = string>({
           {renderedEdges.map((e) => {
             if (!e) return null;
             if (e.involvesRoot) {
+              // Dash cycle (2 + 10) must match the fg-dash-flow keyframe offset.
               const pattern = "2 10";
-              const cycle = 12; // sum of dasharray for one loop
               return (
-                <motion.line
+                <line
                   key={`edge-${e.key}`}
+                  className={
+                    reduceMotion || isNarrow || !isVisible
+                      ? undefined
+                      : "fg-dash-flow"
+                  }
                   x1={e.from.x}
                   y1={e.from.y}
                   x2={e.to.x}
@@ -1131,17 +1151,6 @@ export function FriendGraph<T extends string = string>({
                   strokeWidth={3}
                   strokeLinecap="round"
                   strokeDasharray={pattern}
-                  initial={{ strokeDashoffset: 0 }}
-                  animate={
-                    reduceMotion || isNarrow || !isVisible
-                      ? { strokeDashoffset: 0 }
-                      : { strokeDashoffset: -cycle }
-                  }
-                  transition={
-                    reduceMotion || isNarrow || !isVisible
-                      ? { duration: 0 }
-                      : { duration: 1.2, repeat: Infinity, ease: "linear" }
-                  }
                 />
               );
             }
@@ -1159,6 +1168,43 @@ export function FriendGraph<T extends string = string>({
               />
             );
           })}
+
+        </g>
+      </svg>
+      <svg
+        ref={svgRef}
+        viewBox={viewBoxAttr}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={`Friend network graph with ${friends.length} connections.`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        style={{
+          width: "100%",
+          height,
+          display: "block",
+          overflow: "hidden",
+          position: "relative",
+          willChange: "transform",
+          cursor: panning ? "grabbing" : engaged ? "grab" : "pointer",
+          userSelect: "none",
+          touchAction: engaged ? "none" : "pan-y",
+        }}
+      >
+        <rect
+          x={baseLayout.viewBox.x}
+          y={baseLayout.viewBox.y}
+          width={baseLayout.viewBox.width}
+          height={baseLayout.viewBox.height}
+          fill="transparent"
+        />
+
+
+        <g transform={viewTransform}>
+
+
 
           {/* Nodes. Reveal animation is one-shot on first mount; it does
               not replay when the user drags a node afterward. */}

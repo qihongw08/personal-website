@@ -13,7 +13,7 @@ export async function LeagueCard() {
   const profile = await getLolProfile(lol);
 
   return (
-    <div className="glass-card relative overflow-hidden rounded-xl md:col-span-2 md:row-span-2">
+    <div className="glass-card glass-lift relative overflow-hidden rounded-xl md:col-span-2 md:row-span-2">
       <div className="flex h-full flex-col px-6 py-5">
         <div className="flex items-start justify-between">
           <div>
@@ -86,8 +86,7 @@ export async function LeagueCard() {
               rel="noopener noreferrer"
               title="View on op.gg"
               aria-label="View on op.gg"
-              className="flex h-8 items-center rounded-lg border border-[var(--glass-border)] px-2 transition-all hover:border-[var(--glass-border-hover)] hover:bg-[rgba(0,0,0,0.04)]"
-              style={{ background: "rgba(0,0,0,0.03)" }}
+              className="glass-tile flex h-8 items-center rounded-lg px-2"
             >
               <Image
                 src="/logos/opgg.png"
@@ -177,16 +176,12 @@ export async function LeagueCard() {
           <div className="mb-2 font-mono text-[9px] tracking-[1.5px] text-[var(--ink-faint)]">
             TOP MASTERIES
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <ol className="grid grid-cols-3 gap-2">
             {profile && profile.masteries.length > 0
               ? profile.masteries.map((m) => (
-                  <div
+                  <li
                     key={m.championId}
-                    className="flex flex-col items-center rounded-md p-2"
-                    style={{
-                      background: "rgba(255,255,255,0.35)",
-                      border: "1px solid var(--glass-border)",
-                    }}
+                    className="glass-tile flex flex-col items-center rounded-md p-2"
                   >
                     <div className="relative h-12 w-12 overflow-hidden rounded-md">
                       {m.iconUrl ? (
@@ -212,25 +207,22 @@ export async function LeagueCard() {
                     <div className="font-mono text-[9px] text-[var(--ink-faint)]">
                       M{m.championLevel} · {m.championPoints.toLocaleString()}
                     </div>
-                  </div>
+                  </li>
                 ))
               : [0, 1, 2].map((i) => (
-                  <div
+                  <li
                     key={i}
-                    className="flex flex-col items-center rounded-md p-2 opacity-40"
-                    style={{
-                      background: "rgba(255,255,255,0.35)",
-                      border: "1px solid var(--glass-border)",
-                    }}
+                    aria-hidden
+                    className="glass-tile pointer-events-none flex flex-col items-center rounded-md p-2 opacity-40"
                   >
                     <div
                       className="h-12 w-12 rounded-md"
                       style={{ background: "rgba(0,0,0,0.04)" }}
                     />
                     <div className="mt-1.5 h-2.5 w-12 rounded-sm bg-[rgba(0,0,0,0.04)]" />
-                  </div>
+                  </li>
                 ))}
-          </div>
+          </ol>
         </div>
       </div>
     </div>

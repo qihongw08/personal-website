@@ -11,7 +11,7 @@ export const profile = {
 
   bio: {
     intro:
-      "Hey, I'm Qihong! I'm a CS + Business student at Northeastern University. I love to build random things. You'll catch me at a hackathon and tinkering on side projects just for my own sake. More seriously, I've shipped search infrastructure at Onshape/PTC, automated reporting pipelines at State Street, and currently doing quant research/dev at Morgan Stanley.",
+      "Hey, I'm Qihong! I'm a CS + Business student at Northeastern University. I love to build random things. You'll catch me at a hackathon and tinkering on side projects just for my own sake. More seriously, I've shipped search infrastructure at Onshape/PTC, automated reporting pipelines at State Street, done quant research/dev at Morgan Stanley, and built event-driven data infrastructure at iCapital.",
   },
 
   education: [

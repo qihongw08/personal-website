@@ -90,7 +90,7 @@ export function Navigation() {
 
   return (
     <nav
-      className="fixed inset-x-0 top-0 z-[1000] flex h-16 items-center justify-between px-5 transition-all duration-300 sm:px-6 md:px-10"
+      className="fixed inset-x-0 top-0 z-[1000] flex h-16 items-center justify-between px-5 transition-[background-color,border-color] duration-300 sm:px-6 md:px-10"
       style={surfaceStyle}
     >
       <button

@@ -13,7 +13,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
   const statusColor = STATUS_COLORS[project.status];
 
   return (
-    <div className="glass-card flex flex-col rounded-xl p-5 md:p-6">
+    <div className="glass-card glass-lift flex flex-col rounded-xl p-5 md:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="m-0 truncate font-display text-xl font-bold text-[var(--ink)]">
@@ -39,8 +39,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
               target="_blank"
               rel="noopener noreferrer"
               title={`Download ${project.name} on the App Store`}
-              className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--glass-border)] px-2.5 text-[var(--ink)] transition-all hover:border-[var(--glass-border-hover)] hover:text-[var(--brand)]"
-              style={{ background: "rgba(0,0,0,0.03)" }}
+              className="glass-tile flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[var(--ink)] hover:text-[var(--brand)]"
               aria-label={`Download ${project.name} on the App Store`}
             >
               <AppleMark size={14} />
@@ -56,8 +55,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
               target="_blank"
               rel="noopener noreferrer"
               title={`Visit ${project.name} live`}
-              className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--glass-border)] px-2.5 text-[11px] font-medium text-[var(--brand)] transition-all hover:border-[var(--glass-border-hover)] hover:bg-[rgba(8,145,178,0.05)]"
-              style={{ background: "rgba(8,145,178,0.04)" }}
+              className="glass-tile flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium text-[var(--brand)]"
               aria-label={`Visit ${project.name} live site`}
             >
               <Globe size={12} />
@@ -69,8 +67,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
             target="_blank"
             rel="noopener noreferrer"
             title={`Open ${project.name} on GitHub`}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--glass-border)] text-[var(--ink-muted)] transition-all hover:border-[var(--glass-border-hover)] hover:text-[var(--brand)]"
-            style={{ background: "rgba(0,0,0,0.03)" }}
+            className="glass-tile flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ink-muted)] hover:text-[var(--brand)]"
             aria-label={`Open ${project.name} on GitHub`}
           >
             <GithubMark size={14} />
@@ -96,7 +93,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
             </span>
           ))}
         </div>
-        <div className="flex gap-5 border-t border-[var(--glass-border)] pt-2.5">
+        <div className="flex gap-5 pt-1">
           <Stat label="COMMITS" value={stats.commits} />
         </div>
       </div>

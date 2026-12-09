@@ -24,9 +24,8 @@ export function Hero() {
   }, []);
 
   // Pause the floating-orb keyframe animations whenever the hero is offscreen.
-  // `filter: blur(40-50px)` on an animated element keeps a backing buffer hot
-  // even when the section is no longer visible, so this saves continuous GPU
-  // work after the user scrolls past.
+  // The orbs need no filter: blur — their radial gradients already fade to
+  // transparent, so a blur only added a large offscreen buffer per orb.
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -58,7 +57,6 @@ export function Hero() {
           top: "15%",
           left: "10%",
           background: "radial-gradient(circle, rgba(8,145,178,0.08), transparent 70%)",
-          filter: isMobile ? "blur(20px)" : "blur(40px)",
           animationName: isMobile ? "none" : "floatOrb",
           animationDuration: "8s",
           animationTimingFunction: "ease-in-out",
@@ -73,7 +71,6 @@ export function Hero() {
           bottom: "20%",
           right: "10%",
           background: "radial-gradient(circle, rgba(124,58,237,0.06), transparent 70%)",
-          filter: isMobile ? "blur(24px)" : "blur(50px)",
           animationName: isMobile ? "none" : "floatOrb",
           animationDuration: "10s",
           animationTimingFunction: "ease-in-out",

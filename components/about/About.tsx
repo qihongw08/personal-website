@@ -73,8 +73,7 @@ export function About() {
 function SkillChip({ name, icon }: { name: string; icon: string }) {
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] py-1 pl-2 pr-2.5 text-[12px] font-medium text-[var(--ink)]"
-      style={{ background: "rgba(255,255,255,0.5)" }}
+      className="glass-tile inline-flex items-center gap-1.5 rounded-full py-1 pl-2 pr-2.5 text-[12px] font-medium text-[var(--ink)]"
     >
       <SkillIcon slug={icon} />
       {name}

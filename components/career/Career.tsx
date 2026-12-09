@@ -139,13 +139,12 @@ export function Career() {
                     </div>
                   )}
                   <motion.div
-                    className="glass-card relative z-[2] rounded-xl px-7 py-6"
+                    className="glass-card glass-lift relative z-[2] rounded-xl px-7 py-6"
                     style={{
                       transformOrigin: isLeft ? "right center" : "left center",
                     }}
                     initial={{ opacity: 0 }}
                     whileInView={{ opacity: 1 }}
-                    whileHover={lite ? undefined : { y: -3 }}
                     viewport={revealViewport}
                     transition={{
                       duration: lite ? 0.3 : 0.9,
@@ -238,16 +237,17 @@ export function Career() {
               >
                 {/* Pulsing ring — signals Active roles are still in progress */}
                 {exp.status === "Active" && !lite && (
-                  <motion.span
-                    className="absolute left-1/2 top-1/2 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-                    style={{ background: "#1cb389" }}
-                    animate={{ scale: [1, 2.2], opacity: [0.45, 0] }}
-                    transition={{
-                      duration: 2,
-                      repeat: Infinity,
-                      ease: "easeOut",
-                    }}
-                  />
+                  <span
+                    className="absolute left-1/2 top-1/2 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2"
+                  >
+                    <span
+                      className="block h-full w-full rounded-full"
+                      style={{
+                        background: "#1cb389",
+                        animation: "statusPing 2s ease-out infinite",
+                      }}
+                    />
+                  </span>
                 )}
                 <motion.span
                   className="relative block h-[11px] w-[11px] rounded-full"

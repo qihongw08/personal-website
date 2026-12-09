@@ -25,9 +25,8 @@ export function RankHistoryTable({
         PREVIOUS SEASONS
       </div>
       <div
-        className="grid items-center gap-3 border-b pb-1.5"
+        className="grid items-center gap-3 pb-1.5"
         style={{
-          borderColor: "var(--glass-border)",
           gridTemplateColumns: "96px 1fr auto",
         }}
       >
@@ -45,16 +44,12 @@ export function RankHistoryTable({
         {visible.map((h, i) => {
           const tier = h.rank.split(" ")[0]?.toUpperCase() ?? "UNRANKED";
           const color = tierColor(tier);
-          const isLast = i === visible.length - 1;
           return (
             <div
               key={i}
               className="grid items-center gap-3 py-1.5"
               style={{
                 gridTemplateColumns: "96px 1fr auto",
-                borderBottom: isLast
-                  ? "none"
-                  : "1px solid var(--glass-border)",
               }}
             >
               <span

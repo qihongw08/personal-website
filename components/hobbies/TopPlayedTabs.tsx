@@ -18,7 +18,7 @@ export function TopPlayedTabs({
 
   return (
     <div className="glass-card col-span-full overflow-hidden rounded-xl">
-      <div className="flex items-center justify-between border-b border-[var(--glass-border)] px-6 py-3">
+      <div className="flex items-center justify-between px-6 pt-4 pb-1">
         <div className="flex items-center gap-3">
           <span className="font-mono text-[9px] tracking-[1.5px] text-[var(--ink-faint)]">
             TOP PLAYED
@@ -40,7 +40,7 @@ export function TopPlayedTabs({
           <div
             role="tablist"
             aria-label="Language"
-            className="flex items-center rounded-md border border-[var(--glass-border)] p-0.5"
+            className="glass-tile flex items-center rounded-md p-0.5"
           >
             {(["en", "cn"] as const).map((t) => {
               const active = tab === t;
@@ -75,7 +75,7 @@ export function TopPlayedTabs({
           {songs.map((song, i) => (
             <li
               key={song.hash || `${song.title}-${i}`}
-              className="flex items-center gap-3 rounded-lg border border-[var(--glass-border)] bg-[var(--glass-bg)] p-2.5 transition-colors hover:border-[var(--glass-border-hover)] hover:bg-[var(--glass-bg-hover)] lg:flex-col lg:items-stretch lg:gap-2 lg:p-3"
+              className="glass-tile flex items-center gap-3 rounded-lg p-2.5 lg:flex-col lg:items-stretch lg:gap-2 lg:p-3"
             >
               <div className="relative aspect-square w-12 shrink-0 overflow-hidden rounded-md bg-[rgba(8,145,178,0.06)] lg:w-full">
                 {song.imageUrl ? (

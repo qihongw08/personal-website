@@ -199,7 +199,7 @@ export function Terminal() {
   return (
     <div className="glass-card mx-auto w-full max-w-[720px] overflow-hidden rounded-xl">
       <div
-        className="flex items-center gap-2 border-b border-[var(--glass-border)] px-4 py-2.5"
+        className="flex items-center gap-2 px-4 py-2.5"
         style={{ background: "rgba(0,0,0,0.02)" }}
       >
         <div className="flex gap-1.5">

@@ -56,7 +56,7 @@ export async function Hobbies() {
 
           {/* Badminton — 2x2 on md+ */}
           {hobbies.badminton.enabled && (
-            <div className={`${cardBase} !p-0 md:col-span-2 md:row-span-2`}>
+            <div className={`${cardBase} glass-lift !p-0 md:col-span-2 md:row-span-2`}>
               <div className="flex items-center gap-3 px-6 pt-5 pb-2">
                 <div
                   className="flex h-8 w-8 items-center justify-center rounded-lg"
@@ -101,7 +101,7 @@ export async function Hobbies() {
           </div>
 
           {/* Hiking */}
-          <div className={`${cardBase} md:col-span-2`}>
+          <div className={`${cardBase} glass-lift md:col-span-2`}>
             <div className="mb-3 flex items-start justify-between">
               <div>
                 <div className="mb-2 font-mono text-[10px] tracking-[1px] text-[var(--ink-faint)]">
@@ -132,7 +132,7 @@ export async function Hobbies() {
           </div>
 
           {/* EDM */}
-          <div className={`${cardBase} md:col-span-2`}>
+          <div className={`${cardBase} glass-lift md:col-span-2`}>
             <div className="mb-3 flex items-center gap-3">
               <div
                 className="flex h-8 w-8 items-center justify-center rounded-lg"

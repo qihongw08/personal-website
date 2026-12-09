@@ -72,13 +72,25 @@
   /* Liquid-glass surfaces — cream tint + heavy backdrop blur.
      Cards using `.glass-card` utility pick up the blur + saturate
      automatically. Inline bg-[var(--glass-bg)] still works too. */
-  --glass-bg: rgba(248, 247, 244, 0.62);
-  --glass-bg-hover: rgba(248, 247, 244, 0.78);
-  --glass-border: rgba(255, 255, 255, 0.55);
+  --glass-bg: rgba(248, 247, 244, 0.48);
+  --glass-bg-hover: rgba(248, 247, 244, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.6);
   --glass-border-hover: rgba(8, 145, 178, 0.35);
-  --glass-highlight: rgba(255, 255, 255, 0.6);
+  --glass-highlight: rgba(255, 255, 255, 0.75);
+  --glass-sheen: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+  --glass-blur: blur(18px) saturate(1.7);
   --glass-shadow: 0 8px 32px rgba(26, 26, 46, 0.08),
-    inset 0 1px 0 var(--glass-highlight);
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+  --glass-tile-shadow: 0 4px 16px rgba(26, 26, 46, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 1px 0 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.2);
 
   /* shadcn tokens (kept so shadcn primitives render correctly) */
   --background: var(--surface);
@@ -139,19 +151,77 @@
   }
 
   /* Liquid-glass card — translucent cream + heavy backdrop blur + inner highlight.
-     Compose in components with Tailwind classes for layout / radius / padding. */
+     Compose in components with Tailwind classes for layout / radius / padding.
+     Never hand-write -webkit-backdrop-filter: Lightning CSS treats it as a dupe
+     of the unprefixed one and drops whichever comes first, and Chrome ignores
+     the prefixed form. Lightning adds the prefix itself. */
   .glass-card {
-    background: var(--glass-bg);
+    background: var(--glass-sheen), var(--glass-bg);
     border: 1px solid var(--glass-border);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-shadow);
     transition: background 0.3s ease, border-color 0.3s ease,
       box-shadow 0.3s ease;
   }
   .glass-card:hover {
-    background: var(--glass-bg-hover);
+    background: var(--glass-sheen), var(--glass-bg-hover);
     border-color: var(--glass-border-hover);
+  }
+  /* Opt-in lift for stand-alone content cards (not section-wide containers).
+     Only on real pointers: on touch, :hover sticks after a tap. The move
+     re-runs the card's backdrop blur, but only for the 300ms transition. */
+  @media (hover: hover) and (pointer: fine) {
+    .glass-card.glass-lift {
+      transition: background 0.3s ease, border-color 0.3s ease,
+        box-shadow 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card.glass-lift:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 40px rgba(26, 26, 46, 0.12),
+        0 4px 14px rgba(8, 145, 178, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-card.glass-lift:hover {
+      transform: none;
+    }
+  }
+  /* Glass nested inside a .glass-card. The parent's backdrop-filter makes it a
+     backdrop root, so a child could only blur the card's own flat fill, not
+     the page. No backdrop-filter here on purpose: it would add a blur pass
+     per tile per scroll frame for no visible gain. The sheen and specular
+     rims do the work. */
+  .glass-tile {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(255, 255, 255, 0.22) 55%,
+      rgba(255, 255, 255, 0.34) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: var(--glass-tile-shadow);
+    transition: background 0.3s ease, border-color 0.3s ease,
+      box-shadow 0.3s ease, transform 0.3s ease;
+  }
+  .glass-tile:is(a, button, li):hover {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.34) 55%,
+      rgba(255, 255, 255, 0.46) 100%
+    );
+    border-color: var(--glass-border-hover);
+    box-shadow: 0 8px 24px rgba(8, 145, 178, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-tile:is(a, button, li):hover {
+      transform: none;
+    }
   }
   /* Mobile / touch devices: backdrop-filter blur forces the GPU to sample the
      layer behind every card on every scroll frame — the single biggest
@@ -161,7 +231,6 @@
     .glass-card {
       background: rgba(248, 247, 244, 0.92);
       backdrop-filter: none;
-      -webkit-backdrop-filter: none;
     }
     .glass-card:hover {
       background: rgba(248, 247, 244, 0.95);
@@ -193,6 +262,17 @@
   }
   66% {
     transform: translate(-10px, 10px) scale(0.95);
+  }
+}
+
+@keyframes statusPing {
+  from {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
   }
 }
 

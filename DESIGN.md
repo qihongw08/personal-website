@@ -28,12 +28,15 @@ All colors are defined as CSS custom properties in `app/globals.css`. Use token 
 | Token | Value | Role |
 |---|---|---|
 | `--surface` | `#f8f7f4` | Page background (warm cream) |
-| `--glass-bg` | `rgba(248,247,244,0.62)` | Card fill (liquid-glass, cream tint) |
-| `--glass-bg-hover` | `rgba(248,247,244,0.78)` | Card hover fill |
-| `--glass-border` | `rgba(255,255,255,0.55)` | Inner-highlight rim — bright, reads as glass edge |
+| `--glass-bg` | `rgba(248,247,244,0.48)` | Card fill (liquid-glass, cream tint) |
+| `--glass-bg-hover` | `rgba(248,247,244,0.62)` | Card hover fill |
+| `--glass-sheen` | 135° white gradient, 0.42 → 0.08 → 0.18 | Specular sheen layered over `--glass-bg` |
+| `--glass-blur` | `blur(18px) saturate(1.7)` | Backdrop filter for `.glass-card` |
+| `--glass-border` | `rgba(255,255,255,0.6)` | Inner-highlight rim — bright, reads as glass edge |
 | `--glass-border-hover` | `rgba(8,145,178,0.35)` | Card borders on hover — cyan tint |
-| `--glass-highlight` | `rgba(255,255,255,0.6)` | Inset top-edge highlight in `box-shadow` |
-| `--glass-shadow` | `0 8px 32px rgba(26,26,46,0.08), inset 0 1px 0 var(--glass-highlight)` | Combined outer shadow + inner highlight for liquid-glass depth |
+| `--glass-highlight` | `rgba(255,255,255,0.75)` | Inset top-edge highlight in `box-shadow` |
+| `--glass-shadow` | `0 8px 32px rgba(26,26,46,0.08), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(255,255,255,0.25)` | Outer depth + top/bottom specular rims |
+| `--glass-tile-shadow` | small drop + bright top/left/bottom inset rims | Depth for `.glass-tile` |
 
 ### Ink (text)
 | Token | Value | Role |
@@ -139,11 +142,10 @@ Use for all DOM motion:
 - `AnimatePresence` for mount/unmount
 - Scroll-linked state (Career timeline uses `useScroll` + manual calculations)
 
-### Canvas
-Use only for per-pixel effects:
-- `FriendsGraph` (force-directed network)
+### SVG + CSS loops
+`FriendGraph` is SVG, not canvas. Its looping effects (root ripples, flowing dashed edges) are CSS keyframes on a separate SVG layer from the blurred tag blobs and the tiles, so a loop only repaints its own layer. Animate with `transform` / `opacity` / `stroke-dashoffset`, never geometry attributes like `r`.
 
-Gate canvas animations on `prefers-reduced-motion`.
+Gate looping animations on `prefers-reduced-motion`. Avoid `filter: blur()` on animated elements; use a soft gradient instead.
 
 ### Curves
 - Reveal / settling: `cubic-bezier(0.16, 1, 0.3, 1)` (fast start, slow settle)
@@ -164,16 +166,34 @@ Never animate opacity/transform separately where a single `whileInView` suffices
 ### Glass Card (Liquid Glass)
 The universal container. Use the `.glass-card` utility class (declared in `app/globals.css`) on any element that should read as a card.
 ```
-background: var(--glass-bg)            // translucent cream, ~62%
-border: 1px solid var(--glass-border)  // bright white highlight rim
-backdrop-filter: blur(24px) saturate(1.4)
-box-shadow: var(--glass-shadow)        // outer depth + inset top highlight
+background: var(--glass-sheen), var(--glass-bg)  // specular sheen over ~48% cream
+border: 1px solid var(--glass-border)            // bright white highlight rim
+backdrop-filter: var(--glass-blur)               // blur(18px) saturate(1.7)
+box-shadow: var(--glass-shadow)                  // outer depth + top/bottom rims
 transition: 300ms on bg / border / shadow
-hover: border → cyan-tinted, bg → ~78%
+hover: border → cyan-tinted, bg → ~62%
 ```
 The backdrop blur is what makes text behind the card frost out — visually separating content from the guóhuà backdrop. Always compose with Tailwind classes for layout (`rounded-xl`, `p-6`, `flex`, etc.); never restate the fill/border/blur inline.
 
 Also available: `<GlassCard>` React component in `components/shared/` which applies the class plus a default `rounded-xl`.
+
+Write only the unprefixed `backdrop-filter`. Lightning CSS adds `-webkit-` itself, and a hand-written prefixed line makes it drop the unprefixed one, which turns the blur off in Chrome.
+
+### Card Lift (hover)
+Add `.glass-lift` next to `.glass-card` on **stand-alone content cards**: project cards, career cards, and the League / Hiking / EDM / Badminton hobby cards. On hover the card rises 4px with a deeper shadow and a faint cyan glow, on top of the usual cyan border and brighter fill.
+- Not on section-wide containers (hero terminal, Friends graph, Top Played, the Hackathons strip, the commit graph); their contents have their own hover.
+- Only for real pointers (`hover: hover` and `pointer: fine`). No lift under reduced motion.
+- Don't add `whileHover` transforms from Framer Motion on glass cards; use this class so every card moves the same way.
+
+### Glass Tile (nested glass)
+For glass elements *inside* a `.glass-card`: song tiles, League mastery tiles, icon buttons, the App Store / op.gg badges, skill chips, segmented tabs. Use `.glass-tile`. Never put `.glass-card` inside `.glass-card`.
+```
+background: 150° white gradient, 0.62 → 0.22 → 0.34
+border: 1px solid rgba(255,255,255,0.7)
+box-shadow: var(--glass-tile-shadow)
+hover (a / button / li only): brighter gradient, cyan border, soft cyan glow, lift 2px (no lift under reduced motion)
+```
+Tiles have **no** backdrop-filter. The parent card's backdrop-filter makes it a backdrop root, so a tile could only blur the card's own flat fill, not the page; each tile blur would cost a pass per scroll frame for no visible gain. The gradient sheen and bright rims are what make it read as glass. Compose layout, radius and text color with Tailwind; don't add inline backgrounds.
 
 ### Meta Pill (tag / status / category)
 ```
@@ -198,7 +218,7 @@ color: var(--brand)
 Project cards with an `appStoreUrl` show a compact "Download on the App Store" badge in place of the Live button. It matches the card's other icon buttons: `h-8 rounded-lg`, `--glass-border` border, `rgba(0,0,0,0.03)` background, `--ink` text (`--ink-muted` for the small "Download on the" line), and on hover `--glass-border-hover` + `--brand` text. Apple mark + two-line label.
 
 ### Section Header
-Left-aligned title, display font, thin horizontal rule extending right.
+Left-aligned title in the display font, with a short accent bar under it: 56×4px, rounded, solid `--brand` fading out to the right like an ink brushstroke, soft cyan shadow. Cyan only; purple clashes with the jade ink-wash backdrop. No hairline rule beside the title; it disappears against the backdrop.
 Defined as `<SectionHeader>` in `components/shared/`.
 
 ### Section Layout
@@ -219,7 +239,7 @@ Every top-level section follows:
 The site renders on a **continuous ink-wash (guóhuà) backdrop**, not on a solid surface with per-section treatments. This matters for layering decisions, so everything here is load-bearing.
 
 ### Component
-[`components/shared/GuohuaBackground.tsx`](components/shared/GuohuaBackground.tsx) — server-rendered. Uses a public-domain high-res scan of **Huang Gongwang's "Dwelling in the Fuchun Mountains"** (1350, Yuan dynasty; via Wikimedia Commons) stored at `public/backgrounds/guohua.jpg`. Mounted **once** in [`app/layout.tsx`](app/layout.tsx) as a sibling to the children wrapper.
+[`components/shared/GuohuaBackground.tsx`](components/shared/GuohuaBackground.tsx) — server-rendered. Uses a public-domain high-res scan of **Huang Gongwang's "Dwelling in the Fuchun Mountains"** (1350, Yuan dynasty; via Wikimedia Commons). The original lives at `assets/background-source.jpg`; the served file is `public/backgrounds/background-baked.jpg`, produced by `scripts/bake-background.py`, which bakes in the water waver, soft blur and 0.55 fade over the cream surface. Never apply live `filter`s to this layer: every glass card's backdrop blur samples it on each scroll frame. To change the look, edit the script and re-run it. Mounted **once** in [`app/layout.tsx`](app/layout.tsx) as a sibling to the children wrapper.
 
 ### Positioning model
 - The background wrapper is `position: fixed; inset: 0; z-index: 0; pointer-events: none`. It stays in place while the page scrolls — that's what makes the landscape read as continuous across sections.
@@ -227,9 +247,8 @@ The site renders on a **continuous ink-wash (guóhuà) backdrop**, not on a soli
 - **Rule**: never introduce another `position: fixed` layer with `z-index: 0`. If you need a global overlay (a scroll-tracking bar, etc.), use a different z-index range (`z-[30]+`) and live above the content.
 
 ### Composition (back → front)
-1. **Painting** — `next/image` with `fill` + `object-cover`, `opacity: 0.35`
-2. **Cream wash overlay** — vertical gradient `rgba(248,247,244,0.55 → 0.35 → 0.55)` lifts overall luminance for text legibility
-3. **Vignette** — radial gradient biasing the cream toward the viewport edges so section headers and the footer read cleanly
+1. **Painting** — `next/image` with `fill` + `object-cover`; waver, blur and fade are pre-baked into the file
+2. **Wash + vignette** — one overlay `div` with two backgrounds: a vertical cream gradient `rgba(248,247,244,0.55 → 0.35 → 0.55)` for legibility, and a radial gradient biasing the cream toward the viewport edges so section headers and the footer read cleanly
 
 Opacity + overlay are tuned so the painting reads as atmosphere, not a photograph.
 
@@ -244,7 +263,7 @@ Opacity + overlay are tuned so the painting reads as atmosphere, not a photograp
 ## Accessibility
 
 - All text must meet WCAG AA against `--surface` and glass-card surfaces. `--ink-faint` (0.66 alpha) is the floor — it clears 4.5:1 on both the cream surface and glass over the guóhuà backdrop. Do not drop text opacity below it; use lighter weights or smaller size if you need more visual recession.
-- Canvas animations (`FriendsGraph`) must respect `prefers-reduced-motion: reduce`.
+- Looping animations in `FriendGraph` must respect `prefers-reduced-motion: reduce`.
 - Focus rings: `--ring` via `outline-ring/50` Tailwind utility. Never `outline: none`.
 - Alt text on every `<Image>`. Empty `alt=""` on decorative SVG / canvas with `aria-hidden`.
 - Terminal input is labeled via `aria-label`.
