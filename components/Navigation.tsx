@@ -4,50 +4,57 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { Menu, X } from "lucide-react";
-
-const NAV_SECTIONS = [
-  "Home",
-  "About",
-  "Career",
-  "Projects",
-  "Hobbies",
-  "Friends",
-] as const;
-
-type Section = (typeof NAV_SECTIONS)[number];
-
-const hrefOf = (s: Section) => `#${s.toLowerCase()}`;
+import { chapters, getChapter, type ChapterId } from "@/content/chapters";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
+// Where each chapter starts, as a percentage of the page's scroll range.
+type Tick = { id: ChapterId; pct: number };
+
+const sameTicks = (a: Tick[], b: Tick[]) =>
+  a.length === b.length && a.every((t, i) => t.id === b[i].id && t.pct === b[i].pct);
+
 export function Navigation() {
   const [scrolled, setScrolled] = useState(false);
-  const [active, setActive] = useState<Section>("Home");
+  const [active, setActive] = useState<ChapterId>("home");
+  const [ticks, setTicks] = useState<Tick[]>([]);
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
 
   // Sections are looked up on every pass rather than once at mount: Projects
   // and Hobbies stream in behind Suspense, so they may not exist yet when the
   // nav hydrates. A section is active once its top crosses 35% of the
   // viewport; at the very bottom the last section wins even if it's short.
+  // The same pass places the ruler's chapter ticks.
   useEffect(() => {
     let frame = 0;
+    const cssFill = CSS.supports("animation-timeline: scroll()");
     const update = () => {
       frame = 0;
+      const max = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
       setScrolled(window.scrollY > 50);
-      const atBottom =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 2;
+      const atBottom = window.scrollY >= max - 2;
       const probe = window.innerHeight * 0.35;
-      let current: Section = NAV_SECTIONS[0];
-      for (const s of NAV_SECTIONS) {
-        const el = document.getElementById(s.toLowerCase());
-        if (el && (atBottom || el.getBoundingClientRect().top <= probe)) {
-          current = s;
-        }
+      let current: ChapterId = chapters[0].id;
+      const next: Tick[] = [];
+      for (const c of chapters) {
+        const el = document.getElementById(c.id);
+        if (!el) continue;
+        const top = el.getBoundingClientRect().top;
+        if (atBottom || top <= probe) current = c.id;
+        const pct = Math.min(1, Math.max(0, (top + window.scrollY) / max));
+        next.push({ id: c.id, pct: Math.round(pct * 1000) / 10 });
       }
       setActive(current);
+      setTicks((prev) => (sameTicks(prev, next) ? prev : next));
+      if (!cssFill && fillRef.current) {
+        fillRef.current.style.transform = `scaleX(${Math.min(1, window.scrollY / max)})`;
+      }
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -115,7 +122,7 @@ export function Navigation() {
           href="#home"
           aria-label="Back to top"
           onClick={() => setOpen(false)}
-          className="-ml-1 flex h-11 w-11 items-center justify-center rounded-lg transition-transform duration-300 ease-out hover:-rotate-6"
+          className="nav-logo -ml-1 flex h-11 w-11 items-center justify-center rounded-lg"
         >
           <Image
             src="/logos/logo.png"
@@ -127,18 +134,26 @@ export function Navigation() {
           />
         </a>
 
-        <ul className="hidden md:flex md:gap-8">
-          {NAV_SECTIONS.map((s) => {
-            const isActive = active === s;
+        <ul className="hidden md:flex md:gap-5 lg:gap-7">
+          {chapters.map((c) => {
+            const isActive = active === c.id;
             return (
-              <li key={s}>
+              <li key={c.id}>
                 <a
-                  href={hrefOf(s)}
+                  href={`#${c.id}`}
                   aria-current={isActive ? "true" : undefined}
-                  className={`relative block py-2 text-[13px] uppercase tracking-[1.5px] transition-colors duration-300 hover:text-[var(--brand)] ${
+                  className={`relative flex items-baseline gap-1.5 py-2 text-[13px] uppercase tracking-[1.5px] transition-colors duration-300 hover:text-[var(--brand)] ${
                     isActive ? "text-[var(--brand)]" : "text-[var(--ink-muted)]"
                   }`}
                 >
+                  <span
+                    aria-hidden
+                    className={`font-cjk hidden text-[11px] tracking-normal transition-opacity duration-300 lg:inline ${
+                      isActive ? "opacity-100" : "opacity-55"
+                    }`}
+                  >
+                    {c.numeral}
+                  </span>
                   {/* The invisible bold copy reserves the active width, so
                       the row doesn't shift when the weight changes. */}
                   <span className="grid">
@@ -146,14 +161,14 @@ export function Navigation() {
                       aria-hidden
                       className="invisible col-start-1 row-start-1 font-semibold"
                     >
-                      {s}
+                      {c.nav}
                     </span>
                     <span
                       className={`col-start-1 row-start-1 text-center ${
                         isActive ? "font-semibold" : "font-normal"
                       }`}
                     >
-                      {s}
+                      {c.nav}
                     </span>
                   </span>
                   {isActive && (
@@ -196,6 +211,47 @@ export function Navigation() {
             </motion.span>
           </AnimatePresence>
         </button>
+
+        {/* Scroll ruler: progress along the handscroll, with a tick where
+            each chapter begins. Ticks jump to their chapter on md+; keyboard
+            users have the links above. */}
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute inset-x-0 -bottom-px h-3 transition-opacity duration-300 ${
+            raised ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <div
+            ref={fillRef}
+            className="ruler-fill absolute inset-x-0 bottom-0 h-[2px] origin-left"
+            style={{
+              background:
+                "linear-gradient(90deg, rgba(8,145,178,0.25), var(--brand))",
+            }}
+          />
+          {ticks.map((t) => {
+            const c = getChapter(t.id);
+            const isActive = t.id === active;
+            return (
+              <a
+                key={t.id}
+                href={`#${t.id}`}
+                tabIndex={-1}
+                title={`${c.numeral} ${c.nav}`}
+                className="absolute bottom-0 flex h-3 w-4 -translate-x-1/2 items-end justify-center md:pointer-events-auto"
+                style={{ left: `${t.pct}%` }}
+              >
+                <span
+                  className={`block w-px transition-[height,background-color] duration-300 ${
+                    isActive
+                      ? "h-2.5 bg-[var(--brand)]"
+                      : "h-1.5 bg-[rgba(26,26,46,0.3)]"
+                  }`}
+                />
+              </a>
+            );
+          })}
+        </div>
       </nav>
 
       <AnimatePresence>
@@ -231,12 +287,13 @@ export function Navigation() {
                 boxShadow: "0 16px 32px rgba(26,26,46,0.08)",
               }}
             >
+              {/* A table of contents: label, dotted leader, chapter numeral. */}
               <ul className="flex flex-col">
-                {NAV_SECTIONS.map((s, i) => {
-                  const isActive = active === s;
+                {chapters.map((c, i) => {
+                  const isActive = active === c.id;
                   return (
                     <motion.li
-                      key={s}
+                      key={c.id}
                       initial={{ opacity: 0, x: -6 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{
@@ -244,26 +301,33 @@ export function Navigation() {
                         delay: 0.03 * i,
                         ease: EASE_OUT,
                       }}
-                      className="border-b border-[var(--glass-border)] last:border-b-0"
                     >
                       <a
                         ref={i === 0 ? firstLinkRef : undefined}
-                        href={hrefOf(s)}
+                        href={`#${c.id}`}
                         aria-current={isActive ? "true" : undefined}
                         onClick={() => setOpen(false)}
-                        className={`flex h-12 items-center justify-between text-[15px] uppercase tracking-[1.5px] transition-colors active:text-[var(--brand)] ${
+                        className={`flex h-12 items-baseline gap-3 pt-3.5 text-[15px] uppercase tracking-[1.5px] transition-colors active:text-[var(--brand)] ${
                           isActive
                             ? "font-semibold text-[var(--brand)]"
                             : "font-normal text-[var(--ink-muted)]"
                         }`}
                       >
-                        <span>{s}</span>
-                        {isActive && (
-                          <span
-                            aria-hidden
-                            className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]"
-                          />
-                        )}
+                        <span>{c.nav}</span>
+                        <span
+                          aria-hidden
+                          className={`flex-1 border-b border-dotted ${
+                            isActive
+                              ? "border-[rgba(8,145,178,0.45)]"
+                              : "border-[rgba(26,26,46,0.22)]"
+                          }`}
+                        />
+                        <span
+                          aria-hidden
+                          className="font-cjk text-[15px] tracking-normal"
+                        >
+                          {c.numeral}
+                        </span>
                       </a>
                     </motion.li>
                   );

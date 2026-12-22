@@ -350,6 +350,56 @@
   }
 }
 
+/* Handscroll drift: the backdrop slides right as the page scrolls, so the
+   view travels right to left through the landscape, the way a handscroll is
+   unrolled. The layer is 18vw wider than the viewport, which is exactly the
+   distance it travels. Compositor-only; browsers without scroll timelines
+   (and reduced-motion visitors) keep a still backdrop. */
+@keyframes handscrollDrift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(18vw);
+  }
+}
+@keyframes rulerFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .handscroll-drift {
+      animation: handscrollDrift linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+  /* Progress feedback rather than decoration, so it runs regardless. */
+  .ruler-fill {
+    animation: rulerFill linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+.nav-logo {
+  transition: transform 0.3s ease-out;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  .nav-logo {
+    transition: transform 0.69s var(--ease-spring);
+  }
+}
+.nav-logo:hover {
+  transform: rotate(-6deg) scale(1.04);
+}
+.nav-logo:active {
+  transform: rotate(-6deg) scale(0.95);
+}
+
 /* Pure CSS so the hero reveal starts with the first paint, not after
    hydration. It starts at 0.01, not 0: Chrome skips content painted at
    opacity 0 when measuring Largest Contentful Paint, and the fade runs on the
