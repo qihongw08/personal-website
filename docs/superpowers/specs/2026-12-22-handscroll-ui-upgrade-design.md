@@ -145,6 +145,14 @@ The nav keeps its English labels ("Home", "About", …); the numerals are added 
 - The seal reads 其鸿 (given name), 白文 style.
 - The time-of-day effect tints the backdrop only; it is not a full dark mode.
 
+## Calls made during implementation
+
+- Polaroid reshuffling is mouse and pen only. A touch long-press drag fights the strip's native sideways scrolling (the browser claims the pan before the drag can start), so touch keeps swipe-to-scroll and tap-to-open.
+- The status line shows the last GitHub push from the events feed, not the last commit; org repos' push dates would include teammates.
+- The ruler's chapter labels appear as native tooltips on the ticks rather than a floating label, to keep the nav uncluttered.
+- Chapter numerals show in the desktop nav from the `lg` breakpoint up; at `md` the row would overflow.
+- The lantern was kept: the pointer sweep measured p95 9.0 ms against an 8.5 ms baseline.
+
 ## Left to the builder
 
 - Exact durations and easings within the ranges above; the precise ink-bleed and brush techniques, as long as they end in crisp, filter-free content.

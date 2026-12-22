@@ -7,7 +7,7 @@ Source of truth for visual, interaction, and motion decisions across the site. C
 ## Principles
 
 1. **Quiet, not loud.** The site is a resume artifact first. Design choices should frame the content, never upstage it.
-2. **Functional motion only.** Animation exists to signal state change, guide attention, or reveal structure — never as decoration.
+2. **Motion speaks ink.** The page reads as a handscroll: chapters stamp, titles bleed in, brushes paint, the backdrop drifts. One ink gesture per section, never more; every effect has a still reduced-motion path, and loops pause off-screen.
 3. **One surface palette.** The whole site reads as one canvas: cream background, glass cards, cyan accents. Resist adding new background colors or card styles.
 4. **Terminal + editorial.** Monospace for metadata / commands; display serif-feel sans for headings; humanist sans for body.
 5. **Edit content, not components.** Visible text, numbers, and image paths live in `content/*.ts`. Visual tokens live in `app/globals.css`. Never hardcode either in a component.
@@ -21,6 +21,7 @@ All colors are defined as CSS custom properties in `app/globals.css`. Use token 
 ### Brand
 | Token | Value | Role |
 |---|---|---|
+| `--seal` | `#b8322a` (vermilion) | The 其鸿 seal and terminal errors only. Mirrored in `scripts/build-seal.ts` (the seal SVG can't read CSS vars) |
 | `--brand` | `#0891b2` (cyan-600) | Primary accent: links, active states, highlights, graph strokes |
 | `--brand-purple` | `#7c3aed` (violet-600) | Secondary accent for radial gradients, hobby category (EDM), graph edges |
 
@@ -160,6 +161,10 @@ Gate looping animations on `prefers-reduced-motion`. Avoid `filter: blur()` on a
 - Hover feedback: default Framer spring or `ease-out 0.2s`
 - Scroll-linked: linear (physics should drive feel)
 
+### Easing tokens
+- `--ease-out-expo`: `cubic-bezier(0.16, 1, 0.3, 1)`, reveals and settling.
+- `--ease-spring`: a `linear()` damped spring (~4.5% overshoot, ~0.69 s). Use it for hover/press on tiles and the nav logo, behind `@supports (transition-timing-function: linear(0, 1))`.
+
 ### Durations
 - Micro (hover, focus): `150–250ms`
 - Section reveal: `600–900ms`
@@ -241,7 +246,7 @@ Horizontal scroller with the scrollbar hidden (`no-scrollbar` utility). It signa
 - A 32px `mask-image` edge fade on each side that has more content.
 - On fine pointers only, `.glass-tile` round arrow buttons that appear on hover and scroll by 80% of the width. They are `tabIndex={-1}`: keyboard users tab through the tiles, and the browser scrolls each one into view.
 
-Polaroid tilt lives on the inner frame (`rotate-(--tilt)`), so hover and `:focus-visible` straighten it. Video tiles attach their `src` only when near the viewport, so they paint a real frame without loading every video up front.
+Polaroid tilt lives on the inner frame (`rotate-(--tilt)`), so hover and `:focus-visible` straighten it. On mouse and pen, a polaroid can be picked up and reshuffled within its strip (Framer `Reorder`). It lifts, straightens and gains a deeper shadow; neighbours slide aside; the strip scrolls near its ends; and it drops with a fresh tilt. A click without movement still opens the lightbox, which follows the on-screen order, and the order resets on reload. Touch keeps swipe-to-scroll and tap-to-open, because a long-press drag would fight the strip's native sideways scrolling (a builder's call, which narrows the spec). Video tiles attach their `src` only when near the viewport, so they paint a real frame without loading every video up front.
 
 ### Lightbox
 Portal to `body`, `role="dialog"` + `aria-modal`. It fades in while the card rises from `scale 0.96`. Focus moves to Close, Tab is trapped inside, and focus returns to the opening polaroid on close. Escape and ←/→ work (arrows are left alone while a video has focus). Images can be swiped or dragged sideways, and the neighbouring images preload.
@@ -252,8 +257,34 @@ The credit line, the social links as `<DashedLink>`s (the same `github/ linkedin
 ### App Store badge
 Project cards with an `appStoreUrl` show a compact "Download on the App Store" badge in place of the Live button. It matches the card's other icon buttons: `h-8 rounded-lg`, `--glass-border` border, `rgba(0,0,0,0.03)` background, `--ink` text (`--ink-muted` for the small "Download on the" line), and on hover `--glass-border-hover` + `--brand` text. Apple mark + two-line label.
 
-### Section Header
-Left-aligned title in the display font, with a short accent bar under it: 56×4px, rounded, solid `--brand` fading out to the right like an ink brushstroke, soft cyan shadow. Cyan only; purple clashes with the jade ink-wash backdrop. No hairline rule beside the title; it disappears against the backdrop.
+### Section Header (chapters)
+Each section is a chapter (`content/chapters.ts`). `<SectionHeader chapter="…" />` renders:
+- **Numeral:** 序 一 二 三 四 五, in the system CJK stack (`font-cjk`), at `--ink-faint`, sitting on the title's baseline.
+- **Title:** left-aligned, in the display font. On first view it bleeds in like ink on rice paper: a one-shot SVG `feDisplacementMap` relaxing to zero over 900 ms, after which the filter comes off so the title is plain, crisp text. Reduced motion shows it settled.
+- **Seal:** the 其鸿 seal (`public/seal-qihong.svg`, 白文, built by `scripts/build-seal.ts` from Make Me a Hanzi glyphs) is stamped beside the title once. It comes down at 1.6× and −14°, then settles at −4°. The seal is the only large red on the page.
+- **Brush stroke:** a tapered SVG stroke (72×10, `--brand` fading right) paints left to right under the title (`.brush-stroke`, a clip-path transition). Cyan only; purple clashes with the jade backdrop.
+
+### Card spotlight + focus dimming
+Fine pointers only. `CardSpotlight` (one page-wide listener) writes `--spot-x/--spot-y` on the hovered `.glass-lift` card, and its `::before` paints a soft cyan light between the glass and the content. Inside any `[data-dim-group]`, hovering a `[data-dim-item]` dims its siblings to 55%. Groups: project grid, career timeline, hobby grid.
+
+### Terminal shell
+After the boot sequence, the hero's prompt is a real input (`TerminalShell`, commands in `lib/terminal.ts`, copy in `content/terminal.ts`).
+- **Commands:** `help`, `whoami`, `ls [projects]`, `cd <chapter>`, `cat <file>`, `open <target>`, `projects`, `experience`, `theme <mode>`, `date`, `history`, `clear`, `echo`, plus easter eggs (`sudo hire-me`, `rm -rf /`, `exit`).
+- **Editing:** Tab completes, and ↑/↓ walk history.
+- **Output:** an `aria-live` log.
+- **Focus:** the input is never focused on load; clicking the terminal focuses it. Its font is 16 px on phones so iOS doesn't zoom.
+- **Name loop:** the Chinese line types 你好，我是, then writes 吴其鸿 stroke by stroke (`HanziChar`, Hanzi Writer loaded on first use, stroke data in `public/hanzi` with the Arphic license). The loop pauses off-screen and in hidden tabs.
+
+### Command palette
+⌘K / Ctrl K anywhere, the nav chip, or the mobile drawer's "Search & commands" opens `CommandPalette`.
+- **Groups:** Chapters, Projects, Links (copy email shows "Copied"), Theme.
+- **Keyboard:** a combobox with `aria-activedescendant`. Arrows move, Enter chooses, Esc closes, Tab stays in the search, and focus returns to the opener.
+
+### Status line
+The footer ends in a tmux-style bar (`StatusLine`): `[portfolio] brooklyn 6:03 pm · last push 2d ago · ♪ <top DJ track>`.
+- **Clock and relative time:** rendered on the client only, so the static HTML never disagrees with the visitor's clock.
+- **Last push:** from the GitHub events feed, cached hourly.
+- **Missing data:** a segment without data drops out.
 Defined as `<SectionHeader>` in `components/shared/`.
 
 ### Section Layout
@@ -291,9 +322,19 @@ Opacity + overlay are tuned so the painting reads as atmosphere, not a photograp
 - **Don't add** decorative fixed-position elements (gradients, orbs) to individual sections without coordinating with this layer.
 - **Don't raise** card opacity below ~0.85 on surfaces where the background would peek through and hurt legibility (e.g., Career timeline cards use `rgba(248,247,244,0.9)` + backdrop-blur).
 - **Replacing or restyling** the backdrop means editing `GuohuaBackground.tsx` only. It's the single source of truth for the artwork.
-- The guóhuà is **static**. If we ever add drift, gate it on `prefers-reduced-motion: reduce`.
+- **Handscroll drift:** the painting layer (`BackdropPainting`, 18vw wider than the viewport) translates 18vw rightwards across the page's scroll range, so the view travels right to left like an unrolling handscroll. It's a CSS scroll timeline, compositor-only, inside `@supports` and `prefers-reduced-motion: no-preference`; without either, the backdrop is still.
+- **Lantern:** on fine pointers, `BackdropLantern` is a soft 520 px circle around the cursor showing the painting under a thinner wash. The circle and its inner copy move in opposite directions by transform only. It's off under reduced motion.
+- **Time of day:** `html[data-daypart]` (`lib/daypart.ts`, set before paint by an inline script) tints the wash with a flat translucent `--daypart-tint`: dawn rose, day none, dusk amber, night ink blue. No blend modes, and cards keep their light styling. Pinned tints spread like ink from the trigger point (View Transitions).
 
 ---
+
+## Performance budget
+
+Measure with `scripts/perf/measure.mjs` (an ego-browser script; usage at its top) against a production build.
+- **Phone paint time:** judged against a baseline from the same session (≤ +10%), because the measuring browser's injected extensions make absolute numbers machine-dependent.
+- **Absolute limits:** blocking time ≤ 50 ms and layout shift ≤ 0.02.
+- **Desktop scroll and cursor sweeps:** p95 frame ≤ 1.5× the display's refresh interval.
+- **Adaptive-refresh displays:** on ProMotion screens, idle frames stretch to ~100 ms with no main-thread work. Measure while scrolling, and repeat runs before believing a single outlier.
 
 ## Accessibility
 

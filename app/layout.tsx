@@ -4,6 +4,7 @@ import { profile } from "@/content/profile";
 import { UnregisterServiceWorker } from "@/components/UnregisterServiceWorker";
 import { GuohuaBackground } from "@/components/shared/GuohuaBackground";
 import { MotionProvider } from "@/components/shared/MotionProvider";
+import { DAYPART_BOOT_SCRIPT } from "@/lib/daypart";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -62,10 +63,15 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
+    // data-daypart is set by the boot script before React hydrates.
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${dmSans.variable} ${geistMono.variable} ${caveat.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: DAYPART_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full">
         <a
           href="#main"

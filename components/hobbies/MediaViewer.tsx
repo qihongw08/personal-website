@@ -4,13 +4,20 @@ import {
   memo,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { AnimatePresence, motion, type PanInfo } from "motion/react";
+import {
+  AnimatePresence,
+  Reorder,
+  motion,
+  useDragControls,
+  type PanInfo,
+} from "motion/react";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import type { Media } from "@/lib/media";
 
@@ -163,6 +170,20 @@ function LazyVideo({
   );
 }
 
+type PolaroidProps = {
+  item: Media;
+  index: number;
+  width: number;
+  height: number;
+  rotation: number;
+  priority: boolean;
+  lifted?: boolean;
+  onOpen: (index: number) => void;
+  onAspect: (src: string, aspect: number) => void;
+  onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  ignoreClick?: () => boolean;
+};
+
 const Polaroid = memo(function Polaroid({
   item,
   index,
@@ -170,19 +191,16 @@ const Polaroid = memo(function Polaroid({
   height,
   rotation,
   priority,
+  lifted = false,
   onOpen,
   onAspect,
-}: {
-  item: Media;
-  index: number;
-  width: number;
-  height: number;
-  rotation: number;
-  priority: boolean;
-  onOpen: (index: number) => void;
-  onAspect: (src: string, aspect: number) => void;
-}) {
-  const handleClick = useCallback(() => onOpen(index), [onOpen, index]);
+  onPointerDown,
+  ignoreClick,
+}: PolaroidProps) {
+  const handleClick = useCallback(() => {
+    if (ignoreClick?.()) return;
+    onOpen(index);
+  }, [onOpen, index, ignoreClick]);
   const handleVideoAspect = useCallback(
     (aspect: number) => onAspect(item.src, aspect),
     [onAspect, item.src],
@@ -191,7 +209,11 @@ const Polaroid = memo(function Polaroid({
     <button
       type="button"
       onClick={handleClick}
+      onPointerDown={onPointerDown}
+      // The browser's own image drag would cancel the reshuffle gesture.
+      onDragStart={(e) => e.preventDefault()}
       aria-label={`Open ${item.caption ?? item.label}`}
+      data-lifted={lifted || undefined}
       className="group relative flex-shrink-0 rounded-[3px] hover:z-10 focus-visible:z-10"
       style={{ width }}
     >
@@ -201,11 +223,12 @@ const Polaroid = memo(function Polaroid({
         className="flex rotate-(--tilt) flex-col p-2 pb-0 transition-[rotate,translate,scale] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1 group-hover:scale-[1.04] group-hover:rotate-0 group-focus-visible:rotate-0"
         style={
           {
-            "--tilt": `${rotation}deg`,
+            "--tilt": lifted ? "0deg" : `${rotation}deg`,
             background: "#faf6ee",
             borderRadius: 3,
-            boxShadow:
-              "0 2px 6px rgba(26,26,46,0.10), 0 10px 24px rgba(26,26,46,0.08)",
+            boxShadow: lifted
+              ? "0 6px 14px rgba(26,26,46,0.16), 0 22px 44px rgba(26,26,46,0.16)"
+              : "0 2px 6px rgba(26,26,46,0.10), 0 10px 24px rgba(26,26,46,0.08)",
             border: "1px solid rgba(0,0,0,0.06)",
           } as React.CSSProperties
         }
@@ -221,6 +244,7 @@ const Polaroid = memo(function Polaroid({
               src={item.src}
               alt={item.label}
               fill
+              draggable={false}
               sizes={`${width}px`}
               loading={priority ? "eager" : "lazy"}
               priority={priority}
@@ -265,6 +289,74 @@ const Polaroid = memo(function Polaroid({
   );
 });
 
+const randomTilt = () => {
+  const mag = 1.2 + Math.random() * 2.3;
+  return Math.random() < 0.5 ? -mag : mag;
+};
+
+// A strip polaroid that can be picked up and dropped elsewhere in the strip
+// (mouse and pen only: on touch, a drag would fight the strip's own sideways
+// scrolling, so touch keeps swipe-to-scroll and tap-to-open). Dragging near
+// either end scrolls the strip.
+function ReorderTile({
+  value,
+  scrollerRef,
+  onDropped,
+  polaroid,
+}: {
+  value: string;
+  scrollerRef: React.RefObject<HTMLDivElement | null>;
+  onDropped: (src: string) => void;
+  polaroid: Omit<PolaroidProps, "lifted" | "onPointerDown" | "ignoreClick">;
+}) {
+  const controls = useDragControls();
+  const [lifted, setLifted] = useState(false);
+  const dragged = useRef(false);
+  // A press that turned into a drag must not also open the lightbox.
+  const ignoreClick = useCallback(() => dragged.current, []);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    dragged.current = false;
+    if (e.button !== 0 || (e.pointerType !== "mouse" && e.pointerType !== "pen")) return;
+    controls.start(e);
+  };
+
+  const onDrag = (event: PointerEvent | MouseEvent | TouchEvent) => {
+    const scroller = scrollerRef.current;
+    if (!scroller || !("clientX" in event)) return;
+    const rect = scroller.getBoundingClientRect();
+    if (event.clientX < rect.left + 56) scroller.scrollLeft -= 12;
+    else if (event.clientX > rect.right - 56) scroller.scrollLeft += 12;
+  };
+
+  return (
+    <Reorder.Item
+      value={value}
+      as="div"
+      dragListener={false}
+      dragControls={controls}
+      onDragStart={() => {
+        dragged.current = true;
+        setLifted(true);
+      }}
+      onDrag={onDrag}
+      onDragEnd={() => {
+        setLifted(false);
+        onDropped(value);
+      }}
+      whileDrag={{ scale: 1.08, zIndex: 30 }}
+      className="relative flex-shrink-0"
+    >
+      <Polaroid
+        {...polaroid}
+        lifted={lifted}
+        onPointerDown={onPointerDown}
+        ignoreClick={ignoreClick}
+      />
+    </Reorder.Item>
+  );
+}
+
 function StripArrow({
   dir,
   visible,
@@ -306,8 +398,20 @@ export function MediaViewer({ media, variant, maxVisible }: Props) {
   // mount + resize. The flash is cheap because tiles are flex-wrap / overflow-x.
   const [scale, setScale] = useState(1);
   const [edges, setEdges] = useState({ start: false, end: false });
+  // Strip order and tilts change as visitors reshuffle; both reset on reload.
+  const [order, setOrder] = useState<string[]>(() => media.map((m) => m.src));
+  const [tilts, setTilts] = useState<Record<string, number>>({});
   const scrollerRef = useRef<HTMLDivElement>(null);
   const isClient = useIsClient();
+  const ordered = useMemo(() => {
+    if (variant !== "strip" || order.length !== media.length) return media;
+    const bySrc = new Map(media.map((m) => [m.src, m]));
+    const list = order.map((src) => bySrc.get(src));
+    return list.every(Boolean) ? (list as Media[]) : media;
+  }, [variant, order, media]);
+  const onDropped = useCallback((src: string) => {
+    setTilts((prev) => ({ ...prev, [src]: randomTilt() }));
+  }, []);
 
   useEffect(() => {
     const compute = () => {
@@ -428,55 +532,86 @@ export function MediaViewer({ media, variant, maxVisible }: Props) {
   return (
     <>
       <div className="group/strip relative">
-        <div
-          ref={scrollerRef}
-          className={
-            variant === "wall"
-              ? "flex flex-wrap gap-3 py-2"
-              : "no-scrollbar flex gap-3 overflow-x-auto py-2"
-          }
-          style={{
-            paddingLeft: 6,
-            paddingRight: 6,
-            maskImage: mask,
-            WebkitMaskImage: mask,
-          }}
-        >
-          {visible.map((m, i) => {
-            const featured = i === 0 && variant === "wall";
-            const aspect = aspects[m.src] ?? DEFAULT_ASPECT;
-            const { w, h } = sizeFromAspect(aspect, variant, featured, scale);
-            return (
-              <Polaroid
-                key={m.src}
-                item={m}
-                index={i}
-                width={w}
-                height={h}
-                rotation={tiltFor(m.src)}
-                priority={featured}
-                onOpen={openAt}
-                onAspect={onAspect}
-              />
-            );
-          })}
-          {overflow > 0 && (
-            <button
-              type="button"
-              onClick={() => openAt(cap)}
-              className="flex flex-shrink-0 items-center justify-center rounded-md border font-mono text-[11px] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
-              style={{
-                width: Math.round(100 * scale),
-                height: Math.round(130 * scale),
-                background: "rgba(0,0,0,0.03)",
-                borderColor: "var(--glass-border)",
-                transform: "rotate(-1.5deg)",
-              }}
-            >
-              +{overflow} more
-            </button>
-          )}
-        </div>
+        {variant === "strip" ? (
+          <Reorder.Group
+            as="div"
+            axis="x"
+            values={order}
+            onReorder={setOrder}
+            ref={scrollerRef}
+            className="no-scrollbar flex gap-3 overflow-x-auto py-2"
+            style={{
+              paddingLeft: 6,
+              paddingRight: 6,
+              maskImage: mask,
+              WebkitMaskImage: mask,
+            }}
+          >
+            {ordered.map((m, i) => {
+              const aspect = aspects[m.src] ?? DEFAULT_ASPECT;
+              const { w, h } = sizeFromAspect(aspect, variant, false, scale);
+              return (
+                <ReorderTile
+                  key={m.src}
+                  value={m.src}
+                  scrollerRef={scrollerRef}
+                  onDropped={onDropped}
+                  polaroid={{
+                    item: m,
+                    index: i,
+                    width: w,
+                    height: h,
+                    rotation: tilts[m.src] ?? tiltFor(m.src),
+                    priority: false,
+                    onOpen: openAt,
+                    onAspect,
+                  }}
+                />
+              );
+            })}
+          </Reorder.Group>
+        ) : (
+          <div
+            ref={scrollerRef}
+            className="flex flex-wrap gap-3 py-2"
+            style={{ paddingLeft: 6, paddingRight: 6 }}
+          >
+            {visible.map((m, i) => {
+              const featured = i === 0;
+              const aspect = aspects[m.src] ?? DEFAULT_ASPECT;
+              const { w, h } = sizeFromAspect(aspect, variant, featured, scale);
+              return (
+                <Polaroid
+                  key={m.src}
+                  item={m}
+                  index={i}
+                  width={w}
+                  height={h}
+                  rotation={tiltFor(m.src)}
+                  priority={featured}
+                  onOpen={openAt}
+                  onAspect={onAspect}
+                />
+              );
+            })}
+            {overflow > 0 && (
+              <button
+                type="button"
+                onClick={() => openAt(cap)}
+                className="flex flex-shrink-0 items-center justify-center rounded-md border font-mono text-[11px] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+                style={{
+                  width: Math.round(100 * scale),
+                  height: Math.round(130 * scale),
+                  background: "rgba(0,0,0,0.03)",
+                  borderColor: "var(--glass-border)",
+                  transform: "rotate(-1.5deg)",
+                }}
+              >
+                +{overflow} more
+              </button>
+            )}
+          </div>
+        )}
         {variant === "strip" && (
           <>
             <StripArrow
@@ -499,7 +634,7 @@ export function MediaViewer({ media, variant, maxVisible }: Props) {
             {lightbox !== null && (
               <Lightbox
                 key="lightbox"
-                media={media}
+                media={ordered}
                 index={lightbox}
                 direction={direction}
                 onClose={close}

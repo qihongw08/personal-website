@@ -1,15 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import { chapters, getChapter, type ChapterId } from "@/content/chapters";
+import { OPEN_PALETTE_EVENT } from "@/components/CommandPalette";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 // Where each chapter starts, as a percentage of the page's scroll range.
 type Tick = { id: ChapterId; pct: number };
+
+const openPalette = () => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT));
+const subscribeNever = () => () => {};
+// ⌘K on Apple platforms, Ctrl K elsewhere; ⌘K during SSR and hydration.
+const useShortcutLabel = () =>
+  useSyncExternalStore(
+    subscribeNever,
+    () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"),
+    () => "⌘K",
+  );
 
 const sameTicks = (a: Tick[], b: Tick[]) =>
   a.length === b.length && a.every((t, i) => t.id === b[i].id && t.pct === b[i].pct);
@@ -22,6 +33,7 @@ export function Navigation() {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
+  const shortcut = useShortcutLabel();
 
   // Sections are looked up on every pass rather than once at mount: Projects
   // and Hobbies stream in behind Suspense, so they may not exist yet when the
@@ -134,7 +146,8 @@ export function Navigation() {
           />
         </a>
 
-        <ul className="hidden md:flex md:gap-5 lg:gap-7">
+        <div className="hidden items-center gap-5 md:flex lg:gap-7">
+        <ul className="flex gap-5 lg:gap-7">
           {chapters.map((c) => {
             const isActive = active === c.id;
             return (
@@ -188,6 +201,15 @@ export function Navigation() {
             );
           })}
         </ul>
+        <button
+          type="button"
+          onClick={openPalette}
+          aria-label="Open command palette"
+          className="rounded-md border border-[rgba(26,26,46,0.14)] px-1.5 py-0.5 font-mono text-[10px] tracking-normal text-[var(--ink-faint)] transition-colors duration-200 hover:border-[var(--glass-border-hover)] hover:text-[var(--brand)]"
+        >
+          {shortcut}
+        </button>
+        </div>
 
         <button
           ref={toggleRef}
@@ -333,6 +355,17 @@ export function Navigation() {
                   );
                 })}
               </ul>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  openPalette();
+                }}
+                className="mt-3 flex h-11 w-full items-center gap-2 rounded-lg border border-[rgba(26,26,46,0.1)] px-3 font-mono text-[12px] text-[var(--ink-faint)] transition-colors active:text-[var(--brand)]"
+              >
+                <Search size={14} aria-hidden />
+                Search &amp; commands
+              </button>
             </motion.nav>
           </>
         )}

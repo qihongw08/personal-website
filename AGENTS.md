@@ -25,6 +25,8 @@ Every user-visible string, number, or photo path lives in `content/*.ts`:
 | `content/hobbies.ts` | Badminton / Hiking / EDM copy + photo labels |
 | `content/friends.ts` | Friend names + tag mapping for the graph |
 | `content/song.ts` | Spotify track ID for the embed |
+| `content/chapters.ts` | Chapter numerals, titles and nav labels (序 一 二 三 四 五) |
+| `content/terminal.ts` | Terminal shell copy and the footer status-line labels |
 
 **Never hardcode user-visible data in a component.** If you find yourself typing Qihong's GPA, email, or a tag, check `content/` first and add/edit it there.
 
@@ -41,7 +43,7 @@ shadcn's own tokens (`--primary`, `--accent`, `--card`, etc.) are kept intact so
 ## Server vs Client
 
 - **Default to Server Components.** `"use client"` only when a component uses state, effects, refs, canvas, or browser-only APIs.
-- Current client components: `Navigation`, `Hero`, `Terminal`, `Career`, `CommitGraph`, `MiniActivityGraph`, `FriendGraph`, `FriendsClient`, `MediaViewer`, `RankHistoryTable`, `TopPlayedTabs`, `FadeInWhenVisible`, `MotionProvider`, `UnregisterServiceWorker`. For media queries in client code use `useMediaQuery` (`lib/use-media-query.ts`), which is hydration-safe.
+- Current client components: `Navigation`, `Hero`, `Terminal`, `TerminalShell`, `HanziChar`, `CommandPalette`, `StatusClock` (clock, relative time, daypart sync), `Career`, `CommitGraph`, `MiniActivityGraph`, `FriendGraph`, `FriendsClient`, `MediaViewer`, `RankHistoryTable`, `TopPlayedTabs`, `FadeInWhenVisible`, `MotionProvider`, `SectionHeader`, `Seal`, `CardSpotlight`, `CopyEmail`, `BackdropLantern`, `UnregisterServiceWorker`. For media queries in client code use `useMediaQuery` (`lib/use-media-query.ts`), which is hydration-safe.
 - `components/friend-graph/` is a standalone, package-ready subfolder — no imports from `content/*` or `lib/*`. It's generic over a string-literal tag union, so callers get compile-time safety on tag keys: `<FriendGraph<"college" | "work">>`. Any domain-specific data stays in `content/friends.ts` and is threaded in via props.
 - `Projects`, `About`, `Hobbies`, `Friends` (the container) are Server Components so GitHub fetches and Spotify markup render without shipping a token or extra JS.
 
@@ -91,3 +93,7 @@ bun run start      # production server
 bunx tsc --noEmit  # type-check
 bun run lint       # eslint
 ```
+
+## Performance harness
+
+`scripts/perf/measure.mjs` measures the budgets in DESIGN.md against a production build (`bun run build && bun run start -- -p 3001`, then `ego-browser nodejs < scripts/perf/measure.mjs`). Re-take its baseline when the measuring machine changes.

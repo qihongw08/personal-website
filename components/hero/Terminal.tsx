@@ -3,9 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { profile } from "@/content/profile";
 import { DashedLink } from "@/components/shared/DashedLink";
+import { TerminalShell } from "./TerminalShell";
+import { HanziChar } from "./HanziChar";
 import { REDUCED_MOTION_QUERY, useMediaQuery } from "@/lib/use-media-query";
 
-const NAMES = [`Hello, I'm ${profile.name.en}`, `你好，我是${profile.name.cn}`];
+// The name loop alternates two lines. The Chinese one types its greeting,
+// then writes the name itself stroke by stroke.
+const LINES = [
+  { typed: `Hello, I'm ${profile.name.en}`, written: [] as string[] },
+  { typed: "你好，我是", written: Array.from(profile.name.cn) },
+];
 
 const INFO_LINES = [
   ...profile.education.map((e) =>
@@ -65,7 +72,10 @@ function BlinkCursor({
 // The EN ↔ CN name loop runs for as long as the page is open, so it lives in
 // its own component: each keystroke re-renders this one line, not the whole
 // terminal. It holds still while `paused` (terminal off-screen or tab
-// hidden) and picks up where it left off.
+// hidden) and picks up where it left off; a character interrupted mid-stroke
+// is rewritten from its first stroke.
+type NamePhase = "typing" | "writing" | "holding" | "erasing";
+
 function TypedName({
   paused,
   onFirstComplete,
@@ -73,33 +83,39 @@ function TypedName({
   paused: boolean;
   onFirstComplete: () => void;
 }) {
-  const [nameIdx, setNameIdx] = useState(0);
-  const [typedName, setTypedName] = useState("");
-  const [namePhase, setNamePhase] = useState<"typing" | "holding" | "erasing">(
-    "typing",
-  );
+  const [lineIdx, setLineIdx] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [written, setWritten] = useState(0);
+  const [phase, setPhase] = useState<NamePhase>("typing");
   // Set when the callback actually fires, so a pause that cancels the timer
   // can't swallow it and stall the boot sequence.
   const firstReported = useRef(false);
+  const line = LINES[lineIdx];
 
   useEffect(() => {
     if (paused) return;
-    const target = NAMES[nameIdx];
-    if (namePhase === "typing") {
-      if (typedName.length < target.length) {
+    if (phase === "typing") {
+      if (typed.length < line.typed.length) {
         const t = setTimeout(
-          () => setTypedName(target.slice(0, typedName.length + 1)),
+          () => setTyped(line.typed.slice(0, typed.length + 1)),
           NAME_TYPE_MS,
         );
         return () => clearTimeout(t);
       }
-      const t = setTimeout(() => setNamePhase("holding"), 0);
+      const t = setTimeout(
+        () => setPhase(line.written.length > 0 ? "writing" : "holding"),
+        0,
+      );
       return () => clearTimeout(t);
     }
-    if (namePhase === "holding") {
-      const timers = [
-        setTimeout(() => setNamePhase("erasing"), NAME_HOLD_MS),
-      ];
+    if (phase === "writing") {
+      // HanziChar reports each finished character; move on after the last.
+      if (written < line.written.length) return;
+      const t = setTimeout(() => setPhase("holding"), 0);
+      return () => clearTimeout(t);
+    }
+    if (phase === "holding") {
+      const timers = [setTimeout(() => setPhase("erasing"), NAME_HOLD_MS)];
       if (!firstReported.current) {
         timers.push(
           setTimeout(() => {
@@ -110,19 +126,24 @@ function TypedName({
       }
       return () => timers.forEach(clearTimeout);
     }
-    if (typedName.length > 0) {
-      const t = setTimeout(
-        () => setTypedName(typedName.slice(0, -1)),
-        NAME_ERASE_MS,
-      );
+    if (written > 0) {
+      const t = setTimeout(() => setWritten((w) => w - 1), NAME_ERASE_MS * 2);
+      return () => clearTimeout(t);
+    }
+    if (typed.length > 0) {
+      const t = setTimeout(() => setTyped(typed.slice(0, -1)), NAME_ERASE_MS);
       return () => clearTimeout(t);
     }
     const t = setTimeout(() => {
-      setNameIdx((i) => (i + 1) % NAMES.length);
-      setNamePhase("typing");
+      setLineIdx((i) => (i + 1) % LINES.length);
+      setPhase("typing");
     }, 0);
     return () => clearTimeout(t);
-  }, [paused, typedName, namePhase, nameIdx, onFirstComplete]);
+  }, [paused, phase, typed, written, line, onFirstComplete]);
+
+  const onCharWritten = useCallback(() => setWritten((w) => w + 1), []);
+  const writing = phase === "writing" && !paused && written < line.written.length;
+  const chars = line.written.slice(0, written + (writing ? 1 : 0));
 
   return (
     <div
@@ -130,11 +151,20 @@ function TypedName({
       className="mt-3 font-display font-bold text-[var(--ink)]"
       style={NAME_STYLE}
     >
-      {typedName}
+      {typed}
+      {chars.map((char, i) => (
+        <HanziChar
+          key={`${lineIdx}-${i}`}
+          char={char}
+          onDone={i === written ? onCharWritten : noop}
+        />
+      ))}
       <BlinkCursor color="var(--brand)" height="0.8em" />
     </div>
   );
 }
+
+const noop = () => {};
 
 export function Terminal() {
   // Reduced motion skips the boot sequence and the name loop: everything
@@ -148,6 +178,8 @@ export function Terminal() {
   const [cmd3, setCmd3] = useState("");
   const [infoIdx, setInfoIdx] = useState(0);
   const [typedInfo, setTypedInfo] = useState<string[]>([""]);
+
+  const shellInputRef = useRef<HTMLInputElement>(null);
 
   // The name loop only runs while someone can see it.
   const rootRef = useRef<HTMLDivElement>(null);
@@ -305,9 +337,17 @@ export function Terminal() {
         <div aria-hidden className="w-[42px]" />
       </div>
 
+      {/* Clicking anywhere in the terminal (outside links and the input)
+          focuses the prompt, like a real one. */}
       <div
         className="px-6 py-6"
         style={{ fontFamily: TERM_FONT, minHeight: 360 }}
+        onClick={(e) => {
+          if (!done) return;
+          if (e.target instanceof Element && e.target.closest("a, button, input")) return;
+          if (window.getSelection()?.toString()) return;
+          shellInputRef.current?.focus({ preventScroll: true });
+        }}
       >
         {/* Screen readers get the finished text once, not every keystroke. */}
         <h1 className="sr-only">
@@ -328,7 +368,7 @@ export function Terminal() {
               className="mt-3 font-display font-bold text-[var(--ink)]"
               style={NAME_STYLE}
             >
-              {NAMES[0]}
+              {LINES[0].typed}
             </div>
           ) : (
             <TypedName
@@ -394,22 +434,8 @@ export function Terminal() {
           </div>
         )}
 
-        {/* Idle prompt: the session is ready for the next command. */}
-        {done && (
-          <div
-            aria-hidden
-            className="mt-6"
-            style={{
-              color: "var(--ink-faint)",
-              fontSize: 12,
-              minHeight: "1.5em",
-              animation: "fadeIn 0.4s ease both",
-            }}
-          >
-            <span className="text-[var(--brand)]">❯</span>
-            <BlinkCursor color="var(--ink-faint)" height="0.85em" />
-          </div>
-        )}
+        {/* The session is ready: a prompt visitors can type into. */}
+        {done && <TerminalShell inputRef={shellInputRef} />}
       </div>
     </div>
   );

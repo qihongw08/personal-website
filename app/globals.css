@@ -385,6 +385,46 @@
   }
 }
 
+/* Time of day in Brooklyn tints the backdrop (lib/daypart.ts sets
+   html[data-daypart]). A flat translucent layer over the wash, no blend
+   modes (those would re-blend on every scroll frame as the painting drifts).
+   Cards and text keep their light styling; at night faint ink on a card
+   still clears ~5:1. */
+html[data-daypart="dawn"] {
+  --daypart-tint: rgba(250, 196, 186, 0.16);
+}
+html[data-daypart="dusk"] {
+  --daypart-tint: rgba(246, 178, 110, 0.18);
+}
+html[data-daypart="night"] {
+  --daypart-tint: rgba(28, 44, 92, 0.24);
+}
+.backdrop-wash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--daypart-tint, transparent);
+  transition: background-color 0.8s ease;
+}
+
+/* A pinned tint spreads like ink from where it was chosen (--vt-x/--vt-y). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: inkSpread 0.9s var(--ease-out-expo) both;
+}
+@keyframes inkSpread {
+  from {
+    clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
 .nav-logo {
   transition: transform 0.3s ease-out;
 }
