@@ -10,6 +10,10 @@ concurrency:
   group: scrape-linkedin
   cancel-in-progress: false
 
+permissions:
+  contents: read # checkout
+  actions: write # lets each run re-enable this workflow (see last step)
+
 jobs:
   scrape:
     runs-on: ubuntu-latest
@@ -31,3 +35,12 @@ jobs:
           APIFY_LINKEDIN_ACTOR_ID: ${{ vars.APIFY_LINKEDIN_ACTOR_ID }}
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
         run: bun run scrape:linkedin
+
+      # GitHub switches scheduled workflows off in public repos after 60 days
+      # without repository activity. Re-enabling on every run resets that
+      # countdown. Runs even if the scrape failed, and fails loudly itself.
+      - name: Keep the schedule from being auto-disabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/scrape-linkedin.yml/enable"

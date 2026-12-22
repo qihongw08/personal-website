@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Code2, Feather } from "lucide-react";
+import { Code2, Feather, Music } from "lucide-react";
 import { hobbies } from "@/content/hobbies";
 import { scanMedia } from "@/lib/media";
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -102,7 +102,7 @@ export async function Hobbies() {
 
           {/* Hiking */}
           <div className={`${cardBase} glass-lift md:col-span-2`}>
-            <div className="mb-3 flex items-start justify-between">
+            <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <div className="mb-2 font-mono text-[10px] tracking-[1px] text-[var(--ink-faint)]">
                   TRAIL_LOG
@@ -113,11 +113,11 @@ export async function Hobbies() {
               </div>
               <div className="flex gap-4">
                 {hobbies.hiking.stats.map((s) => (
-                  <div key={s.label} className="text-right">
-                    <div className="mb-0.5 font-mono text-[9px] tracking-[1.5px] text-[var(--ink-faint)]">
+                  <div key={s.label} className="sm:max-w-[220px] sm:text-right">
+                    <div className="mb-0.5 font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]">
                       {s.label}
                     </div>
-                    <div className="text-[13px] font-semibold text-[var(--brand)]">
+                    <div className="text-[13px] leading-snug font-semibold text-[var(--brand)]">
                       {s.value}
                     </div>
                   </div>
@@ -141,7 +141,7 @@ export async function Hobbies() {
                   border: "1px solid rgba(124,58,237,0.15)",
                 }}
               >
-                <span className="text-sm">♪</span>
+                <Music size={14} className="text-[var(--brand-purple)]" />
               </div>
               <h3 className="m-0 font-display text-xl font-bold text-[var(--ink)]">
                 {hobbies.edm.title}

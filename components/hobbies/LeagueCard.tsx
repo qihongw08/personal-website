@@ -70,7 +70,7 @@ export async function LeagueCard() {
           <div className="flex items-center gap-2">
             {profile === null && (
               <span
-                className="font-mono text-[9px] tracking-[1px] text-[var(--ink-faint)]"
+                className="font-mono text-[10px] tracking-[1px] text-[var(--ink-faint)]"
                 title="Set RIOT_API_KEY in .env.local to enable live data"
               >
                 OFFLINE
@@ -91,9 +91,9 @@ export async function LeagueCard() {
               <Image
                 src="/logos/opgg.png"
                 alt="op.gg"
-                width={2048}
-                height={1331}
-                className="h-4 w-auto"
+                width={25}
+                height={16}
+                className="h-4 w-[25px] object-contain"
               />
             </a>
           </div>
@@ -101,7 +101,7 @@ export async function LeagueCard() {
 
         {/* Current rank */}
         <div className="mt-4">
-          <div className="mb-1.5 font-mono text-[9px] tracking-[1.5px] text-[var(--ink-faint)]">
+          <div className="mb-1.5 font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]">
             CURRENT RANK
           </div>
           {profile && profile.ranks.length > 0 ? (
@@ -133,7 +133,7 @@ export async function LeagueCard() {
 
                     {/* Rank + LP */}
                     <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                      <span className="font-mono text-[9px] tracking-[1px] text-[var(--ink-faint)]">
+                      <span className="font-mono text-[10px] tracking-[1px] text-[var(--ink-faint)]">
                         {formatQueue(r.queueType).toUpperCase()}
                       </span>
                       <span className="text-[14px] font-bold" style={{ color }}>
@@ -173,7 +173,7 @@ export async function LeagueCard() {
 
         {/* Top 3 masteries */}
         <div className="mt-auto pt-4">
-          <div className="mb-2 font-mono text-[9px] tracking-[1.5px] text-[var(--ink-faint)]">
+          <div className="mb-2 font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]">
             TOP MASTERIES
           </div>
           <ol className="grid grid-cols-3 gap-2">
@@ -194,7 +194,7 @@ export async function LeagueCard() {
                         />
                       ) : (
                         <div
-                          className="flex h-full w-full items-center justify-center font-mono text-[9px] text-[var(--ink-faint)]"
+                          className="flex h-full w-full items-center justify-center font-mono text-[10px] text-[var(--ink-faint)]"
                           style={{ background: "rgba(0,0,0,0.04)" }}
                         >
                           ?
@@ -204,7 +204,7 @@ export async function LeagueCard() {
                     <div className="mt-1.5 text-center text-[11px] font-semibold text-[var(--ink)]">
                       {m.champion?.name ?? `#${m.championId}`}
                     </div>
-                    <div className="font-mono text-[9px] text-[var(--ink-faint)]">
+                    <div className="font-mono text-[10px] text-[var(--ink-faint)]">
                       M{m.championLevel} · {m.championPoints.toLocaleString()}
                     </div>
                   </li>

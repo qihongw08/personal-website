@@ -1,5 +1,6 @@
+import Image from "next/image";
 import * as simpleIcons from "simple-icons";
-import { Database } from "lucide-react";
+import { Database, Mail, MapPin } from "lucide-react";
 import { profile } from "@/content/profile";
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { FadeInWhenVisible } from "@/components/shared/FadeInWhenVisible";
@@ -24,37 +25,44 @@ export function About() {
               }}
             >
               {profile.profilePhoto ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                // The source is a 4284×5712 phone photo (~5 MB); the
+                // optimizer serves a ~600px WebP sized for this slot.
+                <Image
                   src={profile.profilePhoto}
                   alt={`${profile.name.en} profile photo`}
+                  width={600}
+                  height={800}
+                  sizes="(min-width: 768px) 220px, (min-width: 640px) 144px, 112px"
                   className="block h-[125%] w-full self-end object-cover scale-105"
                 />
               ) : (
                 "[ profile photo ]"
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-1.5 md:mt-4">
-              {[profile.email, profile.location].map((t) => (
-                <span
-                  key={t}
-                  className="truncate font-mono text-xs text-[var(--ink-faint)]"
-                >
-                  {t}
-                </span>
-              ))}
+            <div className="flex min-w-0 flex-col gap-1.5 font-mono text-xs text-[var(--ink-faint)] md:mt-4">
+              <a
+                href={profile.socials.email.url}
+                className="flex min-w-0 items-center gap-1.5 transition-colors duration-200 hover:text-[var(--brand)]"
+              >
+                <Mail size={12} aria-hidden className="shrink-0" />
+                <span className="truncate">{profile.email}</span>
+              </a>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <MapPin size={12} aria-hidden className="shrink-0" />
+                <span className="truncate">{profile.location}</span>
+              </span>
             </div>
           </div>
 
           <div>
             <p
-              className="m-0 text-base leading-[1.9] text-[var(--ink)]"
+              className="m-0 max-w-[68ch] text-base leading-[1.9] text-[var(--ink)]"
               style={{ textWrap: "pretty" }}
             >
               {profile.bio.intro}
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-2">
+            <div className="mt-8 flex max-w-[68ch] flex-wrap gap-2">
               {profile.skills.map((s) => (
                 <SkillChip key={s.name} name={s.name} icon={s.icon} />
               ))}

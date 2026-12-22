@@ -2,6 +2,7 @@ import { SectionHeader } from "@/components/shared/SectionHeader";
 import { FadeInWhenVisible } from "@/components/shared/FadeInWhenVisible";
 import { FriendsClient } from "./FriendsClient";
 import { profile } from "@/content/profile";
+import { GRAPH_AVATAR_PX, optimizedSrc } from "@/lib/image";
 
 export function Friends() {
   return (
@@ -15,7 +16,9 @@ export function Friends() {
           <FriendsClient
             root={{
               name: profile.name.en,
-              photo: profile.profilePhoto ?? undefined,
+              photo: profile.profilePhoto
+                ? optimizedSrc(profile.profilePhoto, GRAPH_AVATAR_PX)
+                : undefined,
               link: profile.socials.linkedin.url,
             }}
             height={680}

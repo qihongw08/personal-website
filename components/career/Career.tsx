@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import Image from "next/image";
 import {
   motion,
   useReducedMotion,
@@ -9,19 +10,11 @@ import {
 } from "motion/react";
 import { experience } from "@/content/experience";
 import { SectionHeader } from "@/components/shared/SectionHeader";
+import { MOBILE_QUERY, useMediaQuery } from "@/lib/use-media-query";
 
 export function Career() {
   const reduceMotion = useReducedMotion();
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(
-      "(max-width: 768px), (hover: none) and (pointer: coarse)",
-    );
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
   // Any path that previously respected reduced-motion should also drop heavy
   // effects on mobile (backdrop blur + 3D transforms + infinite loops tank
   // phone GPUs, regardless of the user's prefers-reduced-motion setting).
@@ -47,7 +40,7 @@ export function Career() {
     >
       <SectionHeader title="Career" />
 
-      <div ref={timelineRef} className="relative" style={{ position: "relative" }}>
+      <div ref={timelineRef} className="relative">
         {/* Faint static track — always fully rendered so the line has a shape before scroll.
             On <lg viewports the spine sits 14px from the left so cards stack to its right;
             at lg+ it returns to the centerline for the alternating layout. */}
@@ -189,11 +182,18 @@ export function Career() {
                             border: "1px solid var(--glass-border)",
                           }}
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          {/* Logos vary in shape, so the size comes from the
+                              file (0×0 + sizes, Next's pattern for unknown
+                              dimensions). min-w-8 holds a square slot until
+                              it loads; sizes covers the widest a logo can
+                              render. */}
+                          <Image
                             src={exp.logo}
                             alt=""
-                            className="h-8 w-auto max-w-[120px] object-contain"
+                            width={0}
+                            height={0}
+                            sizes="120px"
+                            className="h-8 w-auto min-w-8 max-w-[120px] object-contain"
                           />
                         </div>
                       )}
@@ -204,14 +204,20 @@ export function Career() {
                     <p className="my-3.5 text-[13px] leading-[1.7] text-[var(--ink-muted)]">
                       {exp.description}
                     </p>
-                    {exp.bullets.map((b, j) => (
-                      <div
-                        key={j}
-                        className="mb-0.5 text-xs leading-[1.7] text-[var(--ink-faint)]"
-                      >
-                        {b}
-                      </div>
-                    ))}
+                    <ul className="flex flex-col gap-1.5">
+                      {exp.bullets.map((b) => (
+                        <li
+                          key={b}
+                          className="relative pl-3.5 text-xs leading-[1.7] text-[var(--ink-faint)]"
+                        >
+                          <span
+                            aria-hidden
+                            className="absolute left-0 top-[0.8em] h-[2px] w-1.5 rounded-full bg-[rgba(8,145,178,0.5)]"
+                          />
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
                     <div className="mt-3.5 flex flex-wrap gap-1.5">
                       {exp.tags.map((t) => (
                         <span

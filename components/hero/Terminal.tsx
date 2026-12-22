@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { profile } from "@/content/profile";
+import { DashedLink } from "@/components/shared/DashedLink";
+import { REDUCED_MOTION_QUERY, useMediaQuery } from "@/lib/use-media-query";
 
 const NAMES = [`Hello, I'm ${profile.name.en}`, `你好，我是${profile.name.cn}`];
 
@@ -28,11 +30,117 @@ const NAME_ERASE_MS = 35;
 const NAME_HOLD_MS = 1600;
 
 const TERM_FONT =
-  "'SF Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace";
+  "var(--font-mono), 'SF Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace";
 
 type Stage = "cmd1" | "name-first" | "cmd2" | "info" | "cmd3" | "done";
 
+const NAME_STYLE = {
+  fontSize: "clamp(24px, 4vw, 36px)",
+  lineHeight: 1.15,
+  minHeight: "1.15em",
+} as const;
+
+function BlinkCursor({
+  color = "var(--brand)",
+  height = "0.9em",
+}: {
+  color?: string;
+  height?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className="ml-1 inline-block"
+      style={{
+        width: "2px",
+        height,
+        verticalAlign: "-0.12em",
+        background: color,
+        animation: "blink 1s step-end infinite",
+      }}
+    />
+  );
+}
+
+// The EN ↔ CN name loop runs for as long as the page is open, so it lives in
+// its own component: each keystroke re-renders this one line, not the whole
+// terminal. It holds still while `paused` (terminal off-screen or tab
+// hidden) and picks up where it left off.
+function TypedName({
+  paused,
+  onFirstComplete,
+}: {
+  paused: boolean;
+  onFirstComplete: () => void;
+}) {
+  const [nameIdx, setNameIdx] = useState(0);
+  const [typedName, setTypedName] = useState("");
+  const [namePhase, setNamePhase] = useState<"typing" | "holding" | "erasing">(
+    "typing",
+  );
+  // Set when the callback actually fires, so a pause that cancels the timer
+  // can't swallow it and stall the boot sequence.
+  const firstReported = useRef(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const target = NAMES[nameIdx];
+    if (namePhase === "typing") {
+      if (typedName.length < target.length) {
+        const t = setTimeout(
+          () => setTypedName(target.slice(0, typedName.length + 1)),
+          NAME_TYPE_MS,
+        );
+        return () => clearTimeout(t);
+      }
+      const t = setTimeout(() => setNamePhase("holding"), 0);
+      return () => clearTimeout(t);
+    }
+    if (namePhase === "holding") {
+      const timers = [
+        setTimeout(() => setNamePhase("erasing"), NAME_HOLD_MS),
+      ];
+      if (!firstReported.current) {
+        timers.push(
+          setTimeout(() => {
+            firstReported.current = true;
+            onFirstComplete();
+          }, LINE_PAUSE),
+        );
+      }
+      return () => timers.forEach(clearTimeout);
+    }
+    if (typedName.length > 0) {
+      const t = setTimeout(
+        () => setTypedName(typedName.slice(0, -1)),
+        NAME_ERASE_MS,
+      );
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => {
+      setNameIdx((i) => (i + 1) % NAMES.length);
+      setNamePhase("typing");
+    }, 0);
+    return () => clearTimeout(t);
+  }, [paused, typedName, namePhase, nameIdx, onFirstComplete]);
+
+  return (
+    <div
+      aria-hidden
+      className="mt-3 font-display font-bold text-[var(--ink)]"
+      style={NAME_STYLE}
+    >
+      {typedName}
+      <BlinkCursor color="var(--brand)" height="0.8em" />
+    </div>
+  );
+}
+
 export function Terminal() {
+  // Reduced motion skips the boot sequence and the name loop: everything
+  // renders in its final state, derived below instead of typed.
+  const instant = useMediaQuery(REDUCED_MOTION_QUERY);
+
   // Sequenced boot
   const [stage, setStage] = useState<Stage>("cmd1");
   const [cmd1, setCmd1] = useState("");
@@ -41,17 +149,34 @@ export function Terminal() {
   const [infoIdx, setInfoIdx] = useState(0);
   const [typedInfo, setTypedInfo] = useState<string[]>([""]);
 
-  // Name loop — starts after cmd1 finishes
-  const [nameIdx, setNameIdx] = useState(0);
-  const [typedName, setTypedName] = useState("");
-  const [namePhase, setNamePhase] = useState<"typing" | "holding" | "erasing">(
-    "typing",
+  // The name loop only runs while someone can see it.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [onScreen, setOnScreen] = useState(true);
+  const [pageVisible, setPageVisible] = useState(true);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) =>
+      setOnScreen(entry.isIntersecting),
+    );
+    io.observe(el);
+    const onVisibility = () =>
+      setPageVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  const onNameTyped = useCallback(
+    () => setStage((s) => (s === "name-first" ? "cmd2" : s)),
+    [],
   );
-  const nameStarted = stage !== "cmd1";
 
   // Type cmd1
   useEffect(() => {
-    if (stage !== "cmd1") return;
+    if (instant || stage !== "cmd1") return;
     if (cmd1.length < CMDS.name.length) {
       const t = setTimeout(
         () => setCmd1(CMDS.name.slice(0, cmd1.length + 1)),
@@ -61,20 +186,11 @@ export function Terminal() {
     }
     const t = setTimeout(() => setStage("name-first"), LINE_PAUSE);
     return () => clearTimeout(t);
-  }, [stage, cmd1]);
-
-  // Advance to cmd2 once the name has typed out fully once
-  useEffect(() => {
-    if (stage !== "name-first") return;
-    if (namePhase === "holding" && typedName === NAMES[nameIdx]) {
-      const t = setTimeout(() => setStage("cmd2"), LINE_PAUSE);
-      return () => clearTimeout(t);
-    }
-  }, [stage, namePhase, typedName, nameIdx]);
+  }, [instant, stage, cmd1]);
 
   // Type cmd2
   useEffect(() => {
-    if (stage !== "cmd2") return;
+    if (instant || stage !== "cmd2") return;
     if (cmd2.length < CMDS.about.length) {
       const t = setTimeout(
         () => setCmd2(CMDS.about.slice(0, cmd2.length + 1)),
@@ -84,11 +200,11 @@ export function Terminal() {
     }
     const t = setTimeout(() => setStage("info"), LINE_PAUSE);
     return () => clearTimeout(t);
-  }, [stage, cmd2]);
+  }, [instant, stage, cmd2]);
 
   // Type info lines
   useEffect(() => {
-    if (stage !== "info") return;
+    if (instant || stage !== "info") return;
     if (infoIdx >= INFO_LINES.length) {
       const t = setTimeout(() => setStage("cmd3"), LINE_PAUSE);
       return () => clearTimeout(t);
@@ -110,11 +226,11 @@ export function Terminal() {
       setTypedInfo((prev) => [...prev, ""]);
     }, LINE_PAUSE);
     return () => clearTimeout(t);
-  }, [stage, infoIdx, typedInfo]);
+  }, [instant, stage, infoIdx, typedInfo]);
 
   // Type cmd3
   useEffect(() => {
-    if (stage !== "cmd3") return;
+    if (instant || stage !== "cmd3") return;
     if (cmd3.length < CMDS.links.length) {
       const t = setTimeout(
         () => setCmd3(CMDS.links.slice(0, cmd3.length + 1)),
@@ -124,85 +240,47 @@ export function Terminal() {
     }
     const t = setTimeout(() => setStage("done"), LINE_PAUSE);
     return () => clearTimeout(t);
-  }, [stage, cmd3]);
+  }, [instant, stage, cmd3]);
 
-  // Name loop (EN ↔ CN) — starts when nameStarted is true
-  useEffect(() => {
-    if (!nameStarted) return;
-    const target = NAMES[nameIdx];
-    if (namePhase === "typing") {
-      if (typedName.length < target.length) {
-        const t = setTimeout(
-          () => setTypedName(target.slice(0, typedName.length + 1)),
-          NAME_TYPE_MS,
-        );
-        return () => clearTimeout(t);
+  const view = instant
+    ? {
+        stage: "done" as Stage,
+        cmd1: CMDS.name,
+        cmd2: CMDS.about,
+        cmd3: CMDS.links,
+        info: INFO_LINES,
       }
-      const t = setTimeout(() => setNamePhase("holding"), 0);
-      return () => clearTimeout(t);
-    }
-    if (namePhase === "holding") {
-      const t = setTimeout(() => setNamePhase("erasing"), NAME_HOLD_MS);
-      return () => clearTimeout(t);
-    }
-    if (typedName.length > 0) {
-      const t = setTimeout(
-        () => setTypedName(typedName.slice(0, -1)),
-        NAME_ERASE_MS,
-      );
-      return () => clearTimeout(t);
-    }
-    const t = setTimeout(() => {
-      setNameIdx((i) => (i + 1) % NAMES.length);
-      setNamePhase("typing");
-    }, 0);
-    return () => clearTimeout(t);
-  }, [nameStarted, typedName, namePhase, nameIdx]);
+    : { stage, cmd1, cmd2, cmd3, info: typedInfo };
+  const done = view.stage === "done";
+  const nameStarted = view.stage !== "cmd1";
 
-  const blinkCursor = (color = "var(--brand)", height = "0.9em") => (
-    <span
-      aria-hidden
-      className="ml-1 inline-block"
-      style={{
-        width: "2px",
-        height,
-        verticalAlign: "-0.12em",
-        background: color,
-        animation: "blink 1s step-end infinite",
-      }}
-    />
-  );
-
-  const cmdLine = (
-    text: string,
-    full: string,
-    active: boolean,
-    visible: boolean,
-  ) => (
+  const cmdLine = (text: string, full: string, active: boolean) => (
     <div
+      aria-hidden
       style={{
         color: "var(--ink-faint)",
         fontSize: 12,
         minHeight: "1.5em",
-        opacity: visible ? 1 : 0,
-        transition: "opacity 0.2s",
       }}
     >
       <span className="text-[var(--brand)]">❯ </span>
       {text}
-      {active &&
-        text.length < full.length &&
-        blinkCursor("var(--ink-faint)", "0.85em")}
+      {active && text.length < full.length && (
+        <BlinkCursor color="var(--ink-faint)" height="0.85em" />
+      )}
     </div>
   );
 
   return (
-    <div className="glass-card mx-auto w-full max-w-[720px] overflow-hidden rounded-xl">
+    <div
+      ref={rootRef}
+      className="glass-card mx-auto w-full max-w-[720px] overflow-hidden rounded-xl"
+    >
       <div
         className="flex items-center gap-2 px-4 py-2.5"
         style={{ background: "rgba(0,0,0,0.02)" }}
       >
-        <div className="flex gap-1.5">
+        <div aria-hidden className="flex gap-1.5">
           <div
             className="h-2.5 w-2.5 rounded-full"
             style={{ background: "#ff5f57" }}
@@ -217,55 +295,73 @@ export function Terminal() {
           />
         </div>
         <div
+          aria-hidden
           className="flex-1 text-center text-xs text-[var(--ink-faint)]"
           style={{ fontFamily: TERM_FONT }}
         >
           qihong@portfolio ~ %
         </div>
+        {/* Balances the traffic lights so the title stays centered. */}
+        <div aria-hidden className="w-[42px]" />
       </div>
 
       <div
         className="px-6 py-6"
         style={{ fontFamily: TERM_FONT, minHeight: 360 }}
       >
+        {/* Screen readers get the finished text once, not every keystroke. */}
+        <h1 className="sr-only">
+          {profile.name.en} ({profile.name.cn})
+        </h1>
+        <ul className="sr-only">
+          {INFO_LINES.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+
         {/* cmd1 + name result */}
-        {cmdLine(cmd1, CMDS.name, stage === "cmd1", true)}
-        {nameStarted && (
-          <div
-            className="mt-3 font-display font-bold text-[var(--ink)]"
-            style={{
-              fontSize: "clamp(24px, 4vw, 36px)",
-              lineHeight: 1.15,
-              minHeight: "1.15em",
-            }}
-          >
-            {typedName}
-            {blinkCursor("var(--brand)", "0.8em")}
-          </div>
-        )}
+        {cmdLine(view.cmd1, CMDS.name, view.stage === "cmd1")}
+        {nameStarted &&
+          (instant ? (
+            <div
+              aria-hidden
+              className="mt-3 font-display font-bold text-[var(--ink)]"
+              style={NAME_STYLE}
+            >
+              {NAMES[0]}
+            </div>
+          ) : (
+            <TypedName
+              paused={!onScreen || !pageVisible}
+              onFirstComplete={onNameTyped}
+            />
+          ))}
 
         {/* cmd2 + info result */}
-        {(stage === "cmd2" ||
-          stage === "info" ||
-          stage === "cmd3" ||
-          stage === "done") && (
+        {(view.stage === "cmd2" ||
+          view.stage === "info" ||
+          view.stage === "cmd3" ||
+          done) && (
           <div style={{ marginTop: 24 }}>
-            {cmdLine(cmd2, CMDS.about, stage === "cmd2", true)}
+            {cmdLine(view.cmd2, CMDS.about, view.stage === "cmd2")}
             <div
+              aria-hidden
               className="mt-2 flex flex-col gap-1 text-[13px] text-[var(--ink-muted)]"
               style={{ minHeight: INFO_LINES.length * 24 }}
             >
               {INFO_LINES.map((_, i) => {
-                const shown = typedInfo[i] ?? "";
+                const shown = view.info[i] ?? "";
                 const isActive =
-                  stage === "info" &&
+                  view.stage === "info" &&
                   i === infoIdx &&
                   infoIdx < INFO_LINES.length;
                 if (shown === "" && !isActive) return <div key={i}>&nbsp;</div>;
                 return (
                   <div key={i}>
                     {shown}
-                    {isActive && blinkCursor("var(--ink-muted)", "0.9em")}
+                    {isActive && (
+                      <BlinkCursor color="var(--ink-muted)" height="0.9em" />
+                    )}
                   </div>
                 );
               })}
@@ -274,30 +370,44 @@ export function Terminal() {
         )}
 
         {/* cmd3 + links result */}
-        {(stage === "cmd3" || stage === "done") && (
+        {(view.stage === "cmd3" || done) && (
           <div style={{ marginTop: 24 }}>
-            {cmdLine(cmd3, CMDS.links, stage === "cmd3", true)}
-            <div
+            {cmdLine(view.cmd3, CMDS.links, view.stage === "cmd3")}
+            <ul
+              aria-label="Connections"
+              aria-hidden={!done}
               className="mt-2 flex flex-wrap gap-5 transition-opacity duration-500"
-              style={{ opacity: stage === "done" ? 1 : 0 }}
+              style={{ opacity: done ? 1 : 0 }}
             >
-              {[
-                { label: "github", url: profile.socials.github.url },
-                { label: "linkedin", url: profile.socials.linkedin.url },
-                { label: "email", url: profile.socials.email.url },
-              ].map((link) => (
-                <a
-                  key={link.label}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[13px] text-[var(--brand)] pb-0.5"
-                  style={{ borderBottom: "1px dashed rgba(8,145,178,0.3)" }}
-                >
-                  {link.label}/
-                </a>
+              {Object.entries(profile.socials).map(([label, social]) => (
+                <li key={label}>
+                  <DashedLink
+                    href={social.url}
+                    tabIndex={done ? undefined : -1}
+                    className="text-[13px]"
+                  >
+                    {label}/
+                  </DashedLink>
+                </li>
               ))}
-            </div>
+            </ul>
+          </div>
+        )}
+
+        {/* Idle prompt: the session is ready for the next command. */}
+        {done && (
+          <div
+            aria-hidden
+            className="mt-6"
+            style={{
+              color: "var(--ink-faint)",
+              fontSize: 12,
+              minHeight: "1.5em",
+              animation: "fadeIn 0.4s ease both",
+            }}
+          >
+            <span className="text-[var(--brand)]">❯</span>
+            <BlinkCursor color="var(--ink-faint)" height="0.85em" />
           </div>
         )}
       </div>

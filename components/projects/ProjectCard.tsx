@@ -134,7 +134,7 @@ function AppleMark({ size }: { size: number }) {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <div className="mb-0.5 font-mono text-[9px] tracking-[1.5px] text-[var(--ink-faint)]">
+      <div className="mb-0.5 font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]">
         {label}
       </div>
       <div className="font-display text-base font-bold text-[var(--ink)]">

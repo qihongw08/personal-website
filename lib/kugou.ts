@@ -34,11 +34,24 @@ function bootstrapAuth(): StoredAuth | null {
   };
 }
 
-async function readStoredAuth(): Promise<StoredAuth | null> {
+// Matches the home page's revalidate window.
+const AUTH_REVALIDATE_S = 3600;
+
+// Page renders read the token through Next's data cache: a no-store read here
+// turned the whole home route dynamic. A token up to an hour stale is
+// harmless, because the song requests embed it in their URL and stay cached
+// under the old one. The refresh cron reads fresh, since it rotates the token
+// and writes it back.
+async function readStoredAuth({ fresh = false } = {}): Promise<StoredAuth | null> {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return bootstrapAuth();
   try {
     const blob = await head(BLOB_PATHNAME);
-    const res = await fetch(blob.url, { cache: "no-store" });
+    const res = await fetch(
+      blob.url,
+      fresh
+        ? { cache: "no-store" }
+        : { next: { revalidate: AUTH_REVALIDATE_S } },
+    );
     if (!res.ok) return bootstrapAuth();
     const json = (await res.json()) as Partial<StoredAuth>;
     if (!json.token || !json.userid || !json.cookie) return bootstrapAuth();
@@ -150,7 +163,7 @@ export async function refreshKugouAuth(): Promise<{
   status: number;
   updatedAt: string;
 }> {
-  const auth = await readStoredAuth();
+  const auth = await readStoredAuth({ fresh: true });
   if (!auth) return { ok: false, status: 0, updatedAt: "no-auth" };
   const out = await callApi("/login/token", auth, {}, { cache: "no-store" });
   if (!out) return { ok: false, status: 0, updatedAt: "no-base" };

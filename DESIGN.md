@@ -89,6 +89,8 @@ Headings use `clamp()` for fluid scaling.
 | Meta (mono) | `10px` | 500 | `1–2px` letter-spacing, UPPERCASE |
 | Pill / tag (mono) | `10px` | 500 | `1px` letter-spacing |
 
+`10px` is the floor for page text, mono labels included. The only exceptions are badges drawn over imagery (the `01` rank on album art) and the Friend Graph's in-canvas headline, which scales with zoom.
+
 ### Line Height
 - Prose: `1.7`
 - Tight UI / captions: `1.5–1.6`
@@ -135,6 +137,12 @@ Do **not** add shadows to cards or buttons. Use border color and bg shift for ho
 
 See `CLAUDE.md` for the framework choice rationale. Quick rules:
 
+### Reduced motion
+- `MotionProvider` (`components/shared/`) wraps the app in `<MotionConfig reducedMotion="user">`: for visitors who ask for reduced motion, Framer drops transform animations and keeps opacity fades.
+- The global CSS rule in `globals.css` collapses CSS animations and transitions.
+- The hero terminal renders its final state instantly (no typing, no name loop).
+- Read the preference with `useMediaQuery(REDUCED_MOTION_QUERY)` from `lib/use-media-query.ts`. It returns `false` during SSR and hydration, so it never causes a hydration mismatch.
+
 ### Framer Motion (`motion/react`)
 Use for all DOM motion:
 - Scroll reveals: `<FadeInWhenVisible>` wrapper (already in `components/shared/`)
@@ -158,6 +166,12 @@ Gate looping animations on `prefers-reduced-motion`. Avoid `filter: blur()` on a
 - Orb floats / ambient: `8–10s`
 
 Never animate opacity/transform separately where a single `whileInView` suffices.
+
+Never fade above-the-fold content in from `opacity: 0`; start at `0.01`, as the hero's `riseIn` does. Chrome ignores content painted at opacity 0 when measuring Largest Contentful Paint, and a compositor-only fade never repaints it. On slow phones that pushed LCP about 1.5 s past the moment the hero actually appeared.
+
+Long-running loops (the terminal's name loop) pause while off-screen or while the tab is hidden, and live in the smallest component that needs to re-render.
+
+Don't animate `x` / `y` / `scale` with Framer on an element that is itself a `.glass-tile` or `.glass-lift` card. Framer leaves an inline `transform` behind, which overrides the CSS hover lift. Animate opacity only, or animate a wrapper.
 
 ---
 
@@ -208,11 +222,32 @@ background: rgba(0,0,0,0.03)
 Status pills color the text + dot using status palette. Tag pills use `--ink-muted`.
 
 ### Button
-Prefer `shadcn/ui` `<Button>` with `variant="outline"` or `variant="ghost"` for secondary actions. For the hero-style dashed-underline link, use a raw `<a>` with:
-```
-border-bottom: 1px dashed rgba(8,145,178,0.3)
-color: var(--brand)
-```
+Prefer `shadcn/ui` `<Button>` with `variant="outline"` or `variant="ghost"` for secondary actions. For the hero-style dashed-underline link, use `<DashedLink>` (`components/shared/`): `--brand` text over a `1px dashed rgba(8,145,178,0.3)` underline that turns solid `--brand` on hover. Off-site URLs open in a new tab; `mailto:` and in-page links don't. Used in the terminal and the footer.
+
+### Images
+- Every raster image goes through the Next optimizer. Use `next/image` with its real rendered size, or `sizes` when the size varies. The profile photo source is a 4284×5712, 5 MB phone shot; served raw, it took 27 s on a slow phone connection.
+- Where `next/image` can't go (avatars inside the SVG friend graph), pass `optimizedSrc(url, px)` from `lib/image.ts` to a plain `<img>`. It only rewrites hosts the optimizer allows (`images.remotePatterns`).
+- Images of unknown shape (company logos) use `width={0} height={0}` plus `sizes`, with a `min-w-*` slot so nothing shifts when they load.
+- Below-the-fold images stay lazy (the `next/image` default), and only fonts used above the fold are preloaded. Caveat sets `preload: false`.
+
+### Navigation
+- Links are real anchors (`href="#about"`), so they can be middle-clicked and copied, and they update the URL. `html { scroll-padding-top: 16px }` lands each section with its own top padding clearing the 64px bar. No JS offsets.
+- Active section: the last section whose top has crossed 35% of the viewport (the last section once the page bottoms out). It is recomputed on scroll, so sections that stream in behind Suspense are picked up.
+- The active link gets the section-header accent bar (2px, `--brand` fading right). It slides between links via a Framer `layoutId`. An invisible bold copy of each label reserves its width, so the row never shifts.
+- The mobile drawer and its scrim are siblings of `<nav>`, not children. The nav's own `backdrop-filter` would make it the drawer's backdrop root (no blur of the page) and the containing block for the `fixed` scrim. The drawer closes on Escape, on link tap, and when the viewport crosses `md`.
+
+### Photo strip (MediaViewer `strip`)
+Horizontal scroller with the scrollbar hidden (`no-scrollbar` utility). It signals overflow in two ways instead:
+- A 32px `mask-image` edge fade on each side that has more content.
+- On fine pointers only, `.glass-tile` round arrow buttons that appear on hover and scroll by 80% of the width. They are `tabIndex={-1}`: keyboard users tab through the tiles, and the browser scrolls each one into view.
+
+Polaroid tilt lives on the inner frame (`rotate-(--tilt)`), so hover and `:focus-visible` straighten it. Video tiles attach their `src` only when near the viewport, so they paint a real frame without loading every video up front.
+
+### Lightbox
+Portal to `body`, `role="dialog"` + `aria-modal`. It fades in while the card rises from `scale 0.96`. Focus moves to Close, Tab is trapped inside, and focus returns to the opening polaroid on close. Escape and ←/→ work (arrows are left alone while a video has focus). Images can be swiped or dragged sideways, and the neighbouring images preload.
+
+### Footer
+The credit line, the social links as `<DashedLink>`s (the same `github/ linkedin/ email/` set as the terminal), and a mono `↑ Top` link. It is a row on md+ and stacks centered on mobile.
 
 ### App Store badge
 Project cards with an `appStoreUrl` show a compact "Download on the App Store" badge in place of the Live button. It matches the card's other icon buttons: `h-8 rounded-lg`, `--glass-border` border, `rgba(0,0,0,0.03)` background, `--ink` text (`--ink-muted` for the small "Download on the" line), and on hover `--glass-border-hover` + `--brand` text. Apple mark + two-line label.
@@ -264,7 +299,10 @@ Opacity + overlay are tuned so the painting reads as atmosphere, not a photograp
 
 - All text must meet WCAG AA against `--surface` and glass-card surfaces. `--ink-faint` (0.66 alpha) is the floor — it clears 4.5:1 on both the cream surface and glass over the guóhuà backdrop. Do not drop text opacity below it; use lighter weights or smaller size if you need more visual recession.
 - Looping animations in `FriendGraph` must respect `prefers-reduced-motion: reduce`.
-- Focus rings: `--ring` via `outline-ring/50` Tailwind utility. Never `outline: none`.
+- Focus rings: one global `:focus-visible` style in `globals.css`, a `2px solid var(--brand)` outline at `2px` offset that follows border radius. Never `outline: none` without a replacement.
+- A "Skip to content" link is the first tab stop, and it targets `<main id="main">`.
+- The page has one `<h1>`, the name, which is visually hidden inside the terminal. Screen readers get the finished terminal text once; the typed characters are `aria-hidden`.
+- Tabs follow the WAI-ARIA pattern: one tab stop, ←/→/Home/End to move, plus `aria-controls` and a `tabpanel`.
 - Alt text on every `<Image>`. Empty `alt=""` on decorative SVG / canvas with `aria-hidden`.
 - Terminal input is labeled via `aria-label`.
 - Tab order matches reading order; no `tabindex` above 0.
@@ -295,6 +333,8 @@ Reusable, package-ready component at `components/friend-graph/`. Generic over a 
 - Cluster label: uppercase tag label(s) joined by ` · ` in Geist Mono, 11px, 1.5px tracking, tag color.
 - Friend tile: 120×140, glass-card surface, rounded 14px, 52px avatar + name (Space Grotesk 12/600) + optional headline (Geist Mono 9/600, uppercase).
 - Root tile: 160×180, 72px avatar, double-layer shadow with brand-cyan glow.
+- Avatars without a photo, or whose photo fails to load, show tag-tinted initials. Never a broken-image glyph.
+- Photo source order (resolved in `lib/linkedin.ts`): the scrape's permanent Blob copy (`linkedin-profile/photos/`), then LinkedIn's signed URL while it's unexpired, then `friendPhotoOverrides`. The root falls back to the site's own profile photo.
 - Root edges: dashed `5 6` stroke in `--brand` at 45% opacity.
 - Bridge edges (clusters sharing a tag): dashed `3 6` stroke in `--ink-faint` at 35% opacity.
 

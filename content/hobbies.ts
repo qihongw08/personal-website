@@ -56,7 +56,7 @@ export const hobbies = {
     captions: {
       "hackathon_01.jpg": "🏆 HackMIT 2025 Entertainment Track",
       "hackathon_02.jpg": "🏆 HackMIT 2025 Entertainment Track",
-      "hackathon_03.jpg": "🏆 YHack 2026 Predication Market Track 3rd",
+      "hackathon_03.jpg": "🏆 YHack 2026 Prediction Market Track 3rd",
       "hackathon_04.mov": "Hack@Brown 2025",
       "hackathon_05.jpg": "Hack@Brown 2026",
     } as HobbyCaptions,

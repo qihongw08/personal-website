@@ -6,6 +6,7 @@ export const profile = {
     cn: "吴其鸿",
   },
   initials: "QW",
+  siteUrl: "https://qihongwu.us",
   email: "wu.qiho@northeastern.edu",
   location: "Brooklyn, NY",
 

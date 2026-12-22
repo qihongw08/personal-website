@@ -41,9 +41,9 @@ shadcn's own tokens (`--primary`, `--accent`, `--card`, etc.) are kept intact so
 ## Server vs Client
 
 - **Default to Server Components.** `"use client"` only when a component uses state, effects, refs, canvas, or browser-only APIs.
-- Current client components: `Navigation`, `Hero`, `Terminal`, `Career`, `FriendGraph`, `FriendsClient`, `MediaViewer`, `RankHistoryTable`, `FadeInWhenVisible`, `UnregisterServiceWorker`.
+- Current client components: `Navigation`, `Hero`, `Terminal`, `Career`, `CommitGraph`, `MiniActivityGraph`, `FriendGraph`, `FriendsClient`, `MediaViewer`, `RankHistoryTable`, `TopPlayedTabs`, `FadeInWhenVisible`, `MotionProvider`, `UnregisterServiceWorker`. For media queries in client code use `useMediaQuery` (`lib/use-media-query.ts`), which is hydration-safe.
 - `components/friend-graph/` is a standalone, package-ready subfolder — no imports from `content/*` or `lib/*`. It's generic over a string-literal tag union, so callers get compile-time safety on tag keys: `<FriendGraph<"college" | "work">>`. Any domain-specific data stays in `content/friends.ts` and is threaded in via props.
-- `CommitGraph`, `Projects`, `About`, `Hobbies`, `Friends` (the container) are Server Components so GitHub fetches and Spotify markup render without shipping a token or extra JS.
+- `Projects`, `About`, `Hobbies`, `Friends` (the container) are Server Components so GitHub fetches and Spotify markup render without shipping a token or extra JS.
 
 ## GitHub Data
 
@@ -54,7 +54,7 @@ shadcn's own tokens (`--primary`, `--accent`, `--card`, etc.) are kept intact so
 
 All three fail open: they return zeros / synthetic data if `GITHUB_TOKEN` is missing or a call errors out, so the site still renders.
 
-`app/page.tsx` sets `export const revalidate = 3600` → Vercel re-renders hourly via ISR.
+`app/page.tsx` sets `export const revalidate = 3600` → Vercel re-renders hourly via ISR. Keep every fetch the page renders cached (`next: { revalidate }`). A single `cache: "no-store"` silently turns `/` dynamic, and the helpers' `try/catch` blocks hide the bailout. After data-layer changes, `bun run build` should still list `/` and `/api/friends` as ○ with a 1h revalidate. Only the KuGou refresh cron (`readStoredAuth({ fresh: true })`) reads uncached.
 
 ## Secrets
 
