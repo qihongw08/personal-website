@@ -13,7 +13,10 @@ export async function LeagueCard() {
   const profile = await getLolProfile(lol);
 
   return (
-    <div className="glass-card glass-lift relative overflow-hidden rounded-xl md:col-span-2 md:row-span-2">
+    <div
+      data-dim-item
+      className="glass-card glass-lift relative h-full overflow-hidden rounded-xl"
+    >
       <div className="flex h-full flex-col px-6 py-5">
         <div className="flex items-start justify-between">
           <div>

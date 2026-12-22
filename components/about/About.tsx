@@ -4,6 +4,7 @@ import { Database, Mail, MapPin } from "lucide-react";
 import { profile } from "@/content/profile";
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { FadeInWhenVisible } from "@/components/shared/FadeInWhenVisible";
+import { CopyEmail } from "@/components/shared/CopyEmail";
 import { CommitGraph } from "./CommitGraph";
 
 export function About() {
@@ -12,67 +13,75 @@ export function About() {
       id="about"
       className="mx-auto max-w-[1100px] px-5 pt-20 pb-16 sm:px-6 md:px-10 md:pt-[140px] md:pb-[100px]"
     >
-      <FadeInWhenVisible>
-        <SectionHeader title="About Me" />
+      <SectionHeader chapter="about" />
 
-        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[220px_1fr] md:gap-[60px]">
-          <div className="flex items-start gap-4 md:block">
-            <div
-              className="flex aspect-[3/4] w-28 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--glass-border)] font-mono text-[11px] text-[var(--ink-faint)] sm:w-36 md:w-full"
-              style={{
-                background:
-                  "linear-gradient(160deg, rgba(8,145,178,0.08), rgba(124,58,237,0.06))",
-              }}
-            >
-              {profile.profilePhoto ? (
-                // The source is a 4284×5712 phone photo (~5 MB); the
-                // optimizer serves a ~600px WebP sized for this slot.
-                <Image
-                  src={profile.profilePhoto}
-                  alt={`${profile.name.en} profile photo`}
-                  width={600}
-                  height={800}
-                  sizes="(min-width: 768px) 220px, (min-width: 640px) 144px, 112px"
-                  className="block h-[125%] w-full self-end object-cover scale-105"
-                />
-              ) : (
-                "[ profile photo ]"
-              )}
-            </div>
-            <div className="flex min-w-0 flex-col gap-1.5 font-mono text-xs text-[var(--ink-faint)] md:mt-4">
+      <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[220px_1fr] md:gap-[60px]">
+        <FadeInWhenVisible y={24} className="flex items-start gap-4 md:block">
+          <div
+            className="flex aspect-[3/4] w-28 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--glass-border)] font-mono text-[11px] text-[var(--ink-faint)] sm:w-36 md:w-full"
+            style={{
+              background:
+                "linear-gradient(160deg, rgba(8,145,178,0.08), rgba(124,58,237,0.06))",
+            }}
+          >
+            {profile.profilePhoto ? (
+              // The source is a 4284×5712 phone photo (~5 MB); the
+              // optimizer serves a ~600px WebP sized for this slot.
+              <Image
+                src={profile.profilePhoto}
+                alt={`${profile.name.en} profile photo`}
+                width={600}
+                height={800}
+                sizes="(min-width: 768px) 220px, (min-width: 640px) 144px, 112px"
+                className="block h-[125%] w-full self-end object-cover scale-105"
+              />
+            ) : (
+              "[ profile photo ]"
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5 font-mono text-xs text-[var(--ink-faint)] md:mt-4">
+            <span className="flex min-w-0 items-center gap-1.5">
               <a
                 href={profile.socials.email.url}
-                className="flex min-w-0 items-center gap-1.5 transition-colors duration-200 hover:text-[var(--brand)]"
+                aria-label={`Email ${profile.name.en}`}
+                className="shrink-0 transition-colors duration-200 hover:text-[var(--brand)]"
               >
-                <Mail size={12} aria-hidden className="shrink-0" />
-                <span className="truncate">{profile.email}</span>
+                <Mail size={12} aria-hidden />
               </a>
-              <span className="flex min-w-0 items-center gap-1.5">
-                <MapPin size={12} aria-hidden className="shrink-0" />
-                <span className="truncate">{profile.location}</span>
-              </span>
-            </div>
+              <CopyEmail
+                email={profile.email}
+                className="min-w-0 transition-colors duration-200 hover:text-[var(--brand)]"
+              >
+                <span className="block truncate">{profile.email}</span>
+              </CopyEmail>
+            </span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <MapPin size={12} aria-hidden className="shrink-0" />
+              <span className="truncate">{profile.location}</span>
+            </span>
           </div>
+        </FadeInWhenVisible>
 
-          <div>
-            <p
-              className="m-0 max-w-[68ch] text-base leading-[1.9] text-[var(--ink)]"
-              style={{ textWrap: "pretty" }}
-            >
-              {profile.bio.intro}
-            </p>
+        <FadeInWhenVisible y={24} delay={0.09}>
+          <p
+            className="m-0 max-w-[68ch] text-base leading-[1.9] text-[var(--ink)]"
+            style={{ textWrap: "pretty" }}
+          >
+            {profile.bio.intro}
+          </p>
 
-            <div className="mt-8 flex max-w-[68ch] flex-wrap gap-2">
-              {profile.skills.map((s) => (
-                <SkillChip key={s.name} name={s.name} icon={s.icon} />
-              ))}
-            </div>
+          <div className="mt-8 flex max-w-[68ch] flex-wrap gap-2">
+            {profile.skills.map((s, i) => (
+              <FadeInWhenVisible key={s.name} y={8} delay={0.2 + i * 0.03}>
+                <SkillChip name={s.name} icon={s.icon} />
+              </FadeInWhenVisible>
+            ))}
           </div>
-        </div>
+        </FadeInWhenVisible>
+      </div>
 
-        <div className="mt-12">
-          <CommitGraph />
-        </div>
+      <FadeInWhenVisible y={24} className="mt-12">
+        <CommitGraph />
       </FadeInWhenVisible>
     </section>
   );

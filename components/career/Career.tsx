@@ -38,9 +38,9 @@ export function Career() {
       id="career"
       className="relative mx-auto max-w-[1100px] overflow-hidden px-5 pt-20 pb-16 sm:px-6 md:px-10 md:pt-[140px] md:pb-[100px]"
     >
-      <SectionHeader title="Career" />
+      <SectionHeader chapter="career" />
 
-      <div ref={timelineRef} className="relative">
+      <div ref={timelineRef} data-dim-group className="relative">
         {/* Faint static track — always fully rendered so the line has a shape before scroll.
             On <lg viewports the spine sits 14px from the left so cards stack to its right;
             at lg+ it returns to the centerline for the alternating layout. */}
@@ -80,7 +80,7 @@ export function Career() {
                     : "lg:justify-start lg:pl-9"
                 }`}
               >
-                <div className="relative w-full max-w-[460px]">
+                <div data-dim-item className="relative w-full max-w-[460px]">
                   {/* Water droplet — impact glow plus concentric ripples on reveal */}
                   {!lite && (
                     <div

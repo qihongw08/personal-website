@@ -13,7 +13,10 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
   const statusColor = STATUS_COLORS[project.status];
 
   return (
-    <div className="glass-card glass-lift flex flex-col rounded-xl p-5 md:p-6">
+    <div
+      data-dim-item
+      className="glass-card glass-lift flex h-full flex-col rounded-xl p-5 md:p-6"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="m-0 truncate font-display text-xl font-bold text-[var(--ink)]">

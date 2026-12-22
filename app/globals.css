@@ -13,6 +13,9 @@
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-handwritten: var(--font-handwritten);
+  /* System CJK faces for chapter numerals and seals; no CJK web font. */
+  --font-cjk: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", sans-serif;
 
   --color-brand: var(--brand);
   --color-brand-purple: var(--brand-purple);
@@ -69,6 +72,12 @@
   --ink: #1a1a2e;
   --ink-muted: rgba(26, 26, 46, 0.72);
   --ink-faint: rgba(26, 26, 46, 0.66);
+  /* Vermilion seal ink. The only large red on the page; mirrored in
+     scripts/build-seal.ts because the seal SVG can't read CSS vars. */
+  --seal: #b8322a;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Damped spring, ~4.5% overshoot, settles in ~0.69s. */
+  --ease-spring: linear(0 0%, 0.061 4.2%, 0.201 8.3%, 0.372 12.5%, 0.542 16.7%, 0.693 20.8%, 0.816 25%, 0.908 29.2%, 0.973 33.3%, 1.013 37.5%, 1.036 41.7%, 1.045 45.8%, 1.045 50%, 1.04 54.2%, 1.033 58.3%, 1.025 62.5%, 1.018 66.7%, 1.011 70.8%, 1.006 75%, 1.003 79.2%, 1 83.3%, 0.999 87.5%, 0.998 91.7%, 0.998 95.8%, 1 100%);
   /* Liquid-glass surfaces — cream tint + heavy backdrop blur.
      Cards using `.glass-card` utility pick up the blur + saturate
      automatically. Inline bg-[var(--glass-bg)] still works too. */
@@ -155,6 +164,17 @@
     outline-offset: 2px;
   }
 
+  /* Chapter underline: the brush stroke paints left to right once its
+     header is in view (data-drawn is set by SectionHeader). */
+  .brush-stroke {
+    clip-path: inset(0 100% 0 0);
+    filter: drop-shadow(0 2px 6px rgba(8, 145, 178, 0.28));
+  }
+  .brush-stroke[data-drawn="true"] {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path 0.7s var(--ease-out-expo) 0.25s;
+  }
+
   body {
     background: var(--surface);
     color: var(--ink);
@@ -178,7 +198,7 @@
     backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-shadow);
     transition: background 0.3s ease, border-color 0.3s ease,
-      box-shadow 0.3s ease;
+      box-shadow 0.3s ease, opacity 0.35s ease;
   }
   .glass-card:hover {
     background: var(--glass-sheen), var(--glass-bg-hover);
@@ -190,7 +210,8 @@
   @media (hover: hover) and (pointer: fine) {
     .glass-card.glass-lift {
       transition: background 0.3s ease, border-color 0.3s ease,
-        box-shadow 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow 0.3s ease, opacity 0.35s ease,
+        transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .glass-card.glass-lift:hover {
       transform: translateY(-4px);
@@ -204,6 +225,45 @@
     .glass-card.glass-lift:hover {
       transform: none;
     }
+  }
+
+  /* Card spotlight: a soft light under the cursor, painted between the
+     card's glass and its content (z-index -1 inside the card's own stacking
+     context). CardSpotlight writes --spot-x/--spot-y on the hovered card
+     only, so only that card repaints. */
+  .glass-card.glass-lift {
+    position: relative;
+    isolation: isolate;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .glass-card.glass-lift::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(
+        380px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        rgba(8, 145, 178, 0.11),
+        transparent 65%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .glass-card.glass-lift:hover::before {
+      opacity: 1;
+    }
+
+    /* Focus dimming: while one card in a group is hovered, the rest
+       recede. */
+    [data-dim-group]:has([data-dim-item]:hover)
+      [data-dim-item]:not(:hover) {
+      opacity: 0.55;
+    }
+  }
+  [data-dim-item]:not(.glass-card) {
+    transition: opacity 0.35s ease;
   }
   /* Glass nested inside a .glass-card. The parent's backdrop-filter makes it a
      backdrop root, so a child could only blur the card's own flat fill, not
@@ -235,8 +295,20 @@
       inset 0 -1px 0 rgba(255, 255, 255, 0.3);
     transform: translateY(-2px);
   }
+  .glass-tile:is(a, button):active {
+    transform: translateY(0) scale(0.96);
+  }
+  /* Tiles settle with a slight spring where linear() easing exists; older
+     browsers keep the plain ease above. */
+  @supports (transition-timing-function: linear(0, 1)) {
+    .glass-tile {
+      transition: background 0.3s ease, border-color 0.3s ease,
+        box-shadow 0.3s ease, transform 0.69s var(--ease-spring);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .glass-tile:is(a, button, li):hover {
+    .glass-tile:is(a, button, li):hover,
+    .glass-tile:is(a, button):active {
       transform: none;
     }
   }

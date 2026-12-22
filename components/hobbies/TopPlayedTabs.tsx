@@ -41,7 +41,7 @@ export function TopPlayedTabs({
   };
 
   return (
-    <div className="glass-card col-span-full overflow-hidden rounded-xl">
+    <div className="glass-card overflow-hidden rounded-xl">
       <div className="flex items-center justify-between px-6 pt-4 pb-1">
         <div className="flex items-center gap-3">
           <span className="font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]">

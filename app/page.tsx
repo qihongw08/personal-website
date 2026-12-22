@@ -7,7 +7,9 @@ import { Career } from "@/components/career/Career";
 import { Projects } from "@/components/projects/Projects";
 import { Hobbies } from "@/components/hobbies/Hobbies";
 import { Friends } from "@/components/friends/Friends";
-import { DashedLink } from "@/components/shared/DashedLink";
+import { DashedLink, dashedLinkClass } from "@/components/shared/DashedLink";
+import { CopyEmail } from "@/components/shared/CopyEmail";
+import { CardSpotlight } from "@/components/shared/CardSpotlight";
 import { profile } from "@/content/profile";
 
 export const revalidate = 3600;
@@ -55,6 +57,7 @@ export default function Home() {
   return (
     <>
       <Navigation />
+      <CardSpotlight />
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero />
         <About />
@@ -76,7 +79,17 @@ export default function Home() {
             <ul className="flex items-center gap-5 font-mono text-[13px]">
               {Object.entries(profile.socials).map(([label, social]) => (
                 <li key={label}>
-                  <DashedLink href={social.url}>{label}/</DashedLink>
+                  {label === "email" ? (
+                    <CopyEmail
+                      email={profile.email}
+                      copiedLabel="copied/"
+                      className={dashedLinkClass}
+                    >
+                      {label}/
+                    </CopyEmail>
+                  ) : (
+                    <DashedLink href={social.url}>{label}/</DashedLink>
+                  )}
                 </li>
               ))}
             </ul>
