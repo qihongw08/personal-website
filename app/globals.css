@@ -13,7 +13,7 @@
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-handwritten: var(--font-handwritten);
-  /* System CJK faces for chapter numerals and seals; no CJK web font. */
+  /* System CJK faces for chapter numerals; no CJK web font. */
   --font-cjk: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     "Noto Sans SC", sans-serif;
 
@@ -72,9 +72,6 @@
   --ink: #1a1a2e;
   --ink-muted: rgba(26, 26, 46, 0.72);
   --ink-faint: rgba(26, 26, 46, 0.66);
-  /* Vermilion seal ink. The only large red on the page; mirrored in
-     scripts/build-seal.ts because the seal SVG can't read CSS vars. */
-  --seal: #b8322a;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   /* Damped spring, ~4.5% overshoot, settles in ~0.69s. */
   --ease-spring: linear(0 0%, 0.061 4.2%, 0.201 8.3%, 0.372 12.5%, 0.542 16.7%, 0.693 20.8%, 0.816 25%, 0.908 29.2%, 0.973 33.3%, 1.013 37.5%, 1.036 41.7%, 1.045 45.8%, 1.045 50%, 1.04 54.2%, 1.033 58.3%, 1.025 62.5%, 1.018 66.7%, 1.011 70.8%, 1.006 75%, 1.003 79.2%, 1 83.3%, 0.999 87.5%, 0.998 91.7%, 0.998 95.8%, 1 100%);
@@ -350,17 +347,28 @@
   }
 }
 
-/* Handscroll drift: the backdrop slides right as the page scrolls, so the
-   view travels right to left through the landscape, the way a handscroll is
-   unrolled. The layer is 18vw wider than the viewport, which is exactly the
-   distance it travels. Compositor-only; browsers without scroll timelines
-   (and reduced-motion visitors) keep a still backdrop. */
-@keyframes handscrollDrift {
+/* Hanging-scroll pan: the backdrop rises as the page scrolls, so the view
+   travels down the painting from sky to lake, the way a hanging scroll is
+   read. The layer is taller than the viewport by exactly the distance it
+   travels; lvh keeps it steady while the mobile URL bar collapses. Phones
+   pan less, so their strip is never stretched much. Compositor-only;
+   browsers without scroll timelines (and reduced-motion visitors) keep a
+   still backdrop. */
+.hanging-scroll {
+  --pan: 25lvh;
+  height: calc(100lvh + var(--pan));
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .hanging-scroll {
+    --pan: 15lvh;
+  }
+}
+@keyframes hangingScrollPan {
   from {
-    transform: translateX(0);
+    transform: translateY(0);
   }
   to {
-    transform: translateX(18vw);
+    transform: translateY(calc(-1 * var(--pan)));
   }
 }
 @keyframes rulerFill {
@@ -373,8 +381,8 @@
 }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .handscroll-drift {
-      animation: handscrollDrift linear both;
+    .hanging-scroll {
+      animation: hangingScrollPan linear both;
       animation-timeline: scroll(root block);
     }
   }
@@ -387,7 +395,7 @@
 
 /* Time of day in Brooklyn tints the backdrop (lib/daypart.ts sets
    html[data-daypart]). A flat translucent layer over the wash, no blend
-   modes (those would re-blend on every scroll frame as the painting drifts).
+   modes (those would re-blend on every scroll frame as the painting pans).
    Cards and text keep their light styling; at night faint ink on a card
    still clears ~5:1. */
 html[data-daypart="dawn"] {

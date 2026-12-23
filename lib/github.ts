@@ -406,27 +406,3 @@ export function computeActivity(
 
   return { counts, fromMs, toMs, granularity };
 }
-
-// When `login` last pushed anywhere, from their own events feed (org repo
-// push dates would include teammates' pushes). Hourly, like the rest of the
-// page; null when there's no token or the call fails.
-export async function getLatestPush(login: string): Promise<string | null> {
-  if (!env.GITHUB_TOKEN) return null;
-  try {
-    const res = await fetch(
-      `https://api.github.com/users/${encodeURIComponent(login)}/events?per_page=50`,
-      {
-        headers: {
-          Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-          Accept: "application/vnd.github+json",
-        },
-        next: { revalidate: 3600 },
-      },
-    );
-    if (!res.ok) return null;
-    const events = (await res.json()) as Array<{ type?: string; created_at?: string }>;
-    return events.find((e) => e.type === "PushEvent")?.created_at ?? null;
-  } catch {
-    return null;
-  }
-}

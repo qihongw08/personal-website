@@ -2,16 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// One character written stroke by stroke with Hanzi Writer, which loads on
+// One character drawn from Hanzi Writer's brush-stroke data, which loads on
 // first use (~10 KB gzipped); the stroke data is vendored in public/hanzi.
-// It takes its size and colour from the surrounding text. If the library or
-// the data fails to load, the character simply appears as text.
+// Written stroke by stroke, or with `animate={false}` shown whole at once (so
+// typed text can match a written name). It takes its size and colour from the
+// surrounding text. If the library or the data fails to load, the character
+// simply appears as text.
 export function HanziChar({
   char,
-  onDone,
+  onDone = noop,
+  animate = true,
 }: {
   char: string;
-  onDone: () => void;
+  onDone?: () => void;
+  animate?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const doneRef = useRef(onDone);
@@ -45,7 +49,7 @@ export function HanziChar({
           padding: 0,
           strokeColor: style.color,
           showOutline: false,
-          showCharacter: false,
+          showCharacter: !animate,
           strokeAnimationSpeed: 3.2,
           delayBetweenStrokes: 25,
           charDataLoader: (c, onLoad, onError) => {
@@ -57,9 +61,10 @@ export function HanziChar({
               .then(onLoad)
               .catch(onError);
           },
+          onLoadCharDataSuccess: animate ? undefined : finish,
           onLoadCharDataError: fail,
         });
-        writer.animateCharacter({ onComplete: finish });
+        if (animate) writer.animateCharacter({ onComplete: finish });
       })
       .catch(fail);
 
@@ -67,7 +72,7 @@ export function HanziChar({
       cancelled = true;
       el.replaceChildren();
     };
-  }, [char]);
+  }, [char, animate]);
 
   if (fallback) return <span>{char}</span>;
   // Its own compositor layer: the stroke animation repaints every frame, and
@@ -81,3 +86,5 @@ export function HanziChar({
     />
   );
 }
+
+const noop = () => {};

@@ -11,7 +11,6 @@ import { DashedLink, dashedLinkClass } from "@/components/shared/DashedLink";
 import { CopyEmail } from "@/components/shared/CopyEmail";
 import { CardSpotlight } from "@/components/shared/CardSpotlight";
 import { CommandPalette } from "@/components/CommandPalette";
-import { StatusLine } from "@/components/StatusLine";
 import { DaypartSync } from "@/components/StatusClock";
 import { profile } from "@/content/profile";
 
@@ -107,9 +106,6 @@ export default function Home() {
             </a>
           </div>
         </div>
-        <Suspense fallback={null}>
-          <StatusLine />
-        </Suspense>
       </footer>
     </>
   );

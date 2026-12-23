@@ -21,7 +21,6 @@ All colors are defined as CSS custom properties in `app/globals.css`. Use token 
 ### Brand
 | Token | Value | Role |
 |---|---|---|
-| `--seal` | `#b8322a` (vermilion) | The 其鸿 seal and terminal errors only. Mirrored in `scripts/build-seal.ts` (the seal SVG can't read CSS vars) |
 | `--brand` | `#0891b2` (cyan-600) | Primary accent: links, active states, highlights, graph strokes |
 | `--brand-purple` | `#7c3aed` (violet-600) | Secondary accent for radial gradients, hobby category (EDM), graph edges |
 
@@ -259,33 +258,21 @@ Project cards with an `appStoreUrl` show a compact "Download on the App Store" b
 
 ### Section Header (chapters)
 Each section is a chapter (`content/chapters.ts`). `<SectionHeader chapter="…" />` renders:
-- **Numeral:** 序 一 二 三 四 五, in the system CJK stack (`font-cjk`), at `--ink-faint`, sitting on the title's baseline.
 - **Title:** left-aligned, in the display font. On first view it bleeds in like ink on rice paper: a one-shot SVG `feDisplacementMap` relaxing to zero over 900 ms, after which the filter comes off so the title is plain, crisp text. Reduced motion shows it settled.
-- **Seal:** the 其鸿 seal (`public/seal-qihong.svg`, 白文, built by `scripts/build-seal.ts` from Make Me a Hanzi glyphs) is stamped beside the title once. It comes down at 1.6× and −14°, then settles at −4°. The seal is the only large red on the page.
 - **Brush stroke:** a tapered SVG stroke (72×10, `--brand` fading right) paints left to right under the title (`.brush-stroke`, a clip-path transition). Cyan only; purple clashes with the jade backdrop.
+Defined as `<SectionHeader>` in `components/shared/`.
 
 ### Card spotlight + focus dimming
 Fine pointers only. `CardSpotlight` (one page-wide listener) writes `--spot-x/--spot-y` on the hovered `.glass-lift` card, and its `::before` paints a soft cyan light between the glass and the content. Inside any `[data-dim-group]`, hovering a `[data-dim-item]` dims its siblings to 55%. Groups: project grid, career timeline, hobby grid.
 
-### Terminal shell
-After the boot sequence, the hero's prompt is a real input (`TerminalShell`, commands in `lib/terminal.ts`, copy in `content/terminal.ts`).
-- **Commands:** `help`, `whoami`, `ls [projects]`, `cd <chapter>`, `cat <file>`, `open <target>`, `projects`, `experience`, `theme <mode>`, `date`, `history`, `clear`, `echo`, plus easter eggs (`sudo hire-me`, `rm -rf /`, `exit`).
-- **Editing:** Tab completes, and ↑/↓ walk history.
-- **Output:** an `aria-live` log.
-- **Focus:** the input is never focused on load; clicking the terminal focuses it. Its font is 16 px on phones so iOS doesn't zoom.
-- **Name loop:** the Chinese line types 你好，我是, then writes 吴其鸿 stroke by stroke (`HanziChar`, Hanzi Writer loaded on first use, stroke data in `public/hanzi` with the Arphic license). The loop pauses off-screen and in hidden tabs.
+### Terminal name loop
+The hero terminal is display-only: it boots, then rests on an idle `❯` prompt. Its Chinese line types 你好，我是, then writes 吴其鸿 stroke by stroke (`HanziChar`; Hanzi Writer loads on first use, and the stroke data lives in `public/hanzi` with the Arphic license). The greeting's characters come from the same stroke data, shown whole as they're typed (`animate={false}`), so the line is one brush hand rather than system type beside calligraphy; its punctuation is regular weight. The loop pauses off-screen and in hidden tabs.
 
 ### Command palette
 ⌘K / Ctrl K anywhere, the nav chip, or the mobile drawer's "Search & commands" opens `CommandPalette`.
 - **Groups:** Chapters, Projects, Links (copy email shows "Copied"), Theme.
 - **Keyboard:** a combobox with `aria-activedescendant`. Arrows move, Enter chooses, Esc closes, Tab stays in the search, and focus returns to the opener.
 
-### Status line
-The footer ends in a tmux-style bar (`StatusLine`): `[portfolio] brooklyn 6:03 pm · last push 2d ago · ♪ <top DJ track>`.
-- **Clock and relative time:** rendered on the client only, so the static HTML never disagrees with the visitor's clock.
-- **Last push:** from the GitHub events feed, cached hourly.
-- **Missing data:** a segment without data drops out.
-Defined as `<SectionHeader>` in `components/shared/`.
 
 ### Section Layout
 Every top-level section follows:
@@ -305,7 +292,7 @@ Every top-level section follows:
 The site renders on a **continuous ink-wash (guóhuà) backdrop**, not on a solid surface with per-section treatments. This matters for layering decisions, so everything here is load-bearing.
 
 ### Component
-[`components/shared/GuohuaBackground.tsx`](components/shared/GuohuaBackground.tsx) — server-rendered. Uses a public-domain high-res scan of **Huang Gongwang's "Dwelling in the Fuchun Mountains"** (1350, Yuan dynasty; via Wikimedia Commons). The original lives at `assets/background-source.jpg`; the served file is `public/backgrounds/background-baked.jpg`, produced by `scripts/bake-background.py`, which bakes in the water waver, soft blur and 0.55 fade over the cream surface. Never apply live `filter`s to this layer: every glass card's backdrop blur samples it on each scroll frame. To change the look, edit the script and re-run it. Mounted **once** in [`app/layout.tsx`](app/layout.tsx) as a sibling to the children wrapper.
+[`components/shared/GuohuaBackground.tsx`](components/shared/GuohuaBackground.tsx) — server-rendered. The artwork is a modern digital ink-landscape illustration (green karst peaks, birds, a misty lake); its origin and license aren't recorded. The original lives at `assets/background-source.jpg`. `scripts/bake-background.py` bakes a 0.7 fade over the cream surface into two served files in `public/backgrounds/`: `backdrop-wide.jpg` (the full 4032×2688 painting) and `backdrop-phone.jpg` (a 1:2.6 strip through the left peaks, for portrait phones). No blur or displacement: the painting stays crisp, and the wash does the softening. Never apply live `filter`s to this layer: every glass card's backdrop blur samples it on each scroll frame. To change the look, edit the script and re-run it. Mounted **once** in [`app/layout.tsx`](app/layout.tsx) as a sibling to the children wrapper.
 
 ### Positioning model
 - The background wrapper is `position: fixed; inset: 0; z-index: 0; pointer-events: none`. It stays in place while the page scrolls — that's what makes the landscape read as continuous across sections.
@@ -313,7 +300,7 @@ The site renders on a **continuous ink-wash (guóhuà) backdrop**, not on a soli
 - **Rule**: never introduce another `position: fixed` layer with `z-index: 0`. If you need a global overlay (a scroll-tracking bar, etc.), use a different z-index range (`z-[30]+`) and live above the content.
 
 ### Composition (back → front)
-1. **Painting** — `next/image` with `fill` + `object-cover`; waver, blur and fade are pre-baked into the file
+1. **Painting** — `<picture>` built with `getImageProps` (phone strip under `(max-width: 767px) and (orientation: portrait)`, the wide painting otherwise), `object-cover`; the fade is pre-baked into the files
 2. **Wash + vignette** — one overlay `div` with two backgrounds: a vertical cream gradient `rgba(248,247,244,0.55 → 0.35 → 0.55)` for legibility, and a radial gradient biasing the cream toward the viewport edges so section headers and the footer read cleanly
 
 Opacity + overlay are tuned so the painting reads as atmosphere, not a photograph.
@@ -322,7 +309,7 @@ Opacity + overlay are tuned so the painting reads as atmosphere, not a photograp
 - **Don't add** decorative fixed-position elements (gradients, orbs) to individual sections without coordinating with this layer.
 - **Don't raise** card opacity below ~0.85 on surfaces where the background would peek through and hurt legibility (e.g., Career timeline cards use `rgba(248,247,244,0.9)` + backdrop-blur).
 - **Replacing or restyling** the backdrop means editing `GuohuaBackground.tsx` only. It's the single source of truth for the artwork.
-- **Handscroll drift:** the painting layer (`BackdropPainting`, 18vw wider than the viewport) translates 18vw rightwards across the page's scroll range, so the view travels right to left like an unrolling handscroll. It's a CSS scroll timeline, compositor-only, inside `@supports` and `prefers-reduced-motion: no-preference`; without either, the backdrop is still.
+- **Hanging-scroll pan:** the painting layer (`.hanging-scroll`) is taller than the viewport by `--pan` (25lvh; 15lvh on portrait phones, so the strip is never stretched much) and rises by that distance across the page's scroll range. The view travels down the painting like a hanging scroll: sky and birds behind the hero, peaks mid-page, the lake at the footer. It's a CSS scroll timeline, compositor-only, inside `@supports` and `prefers-reduced-motion: no-preference`; without either, the backdrop is still at the top.
 - **Lantern:** on fine pointers, `BackdropLantern` is a soft 520 px circle around the cursor showing the painting under a thinner wash. The circle and its inner copy move in opposite directions by transform only. It's off under reduced motion.
 - **Time of day:** `html[data-daypart]` (`lib/daypart.ts`, set before paint by an inline script) tints the wash with a flat translucent `--daypart-tint`: dawn rose, day none, dusk amber, night ink blue. No blend modes, and cards keep their light styling. Pinned tints spread like ink from the trigger point (View Transitions).
 

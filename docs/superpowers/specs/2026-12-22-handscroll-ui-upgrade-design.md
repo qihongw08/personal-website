@@ -153,6 +153,13 @@ The nav keeps its English labels ("Home", "About", …); the numerals are added 
 - Chapter numerals show in the desktop nav from the `lg` breakpoint up; at `md` the row would overflow.
 - The lantern was kept: the pointer sweep measured p95 9.0 ms against an 8.5 ms baseline.
 
+## Changes after launch
+
+- The terminal's command input (Phase 3.1) was removed at the owner's request; it wasn't useful. The terminal is display-only again and ends on an idle prompt. The ⌘K palette still covers navigation and actions.
+- The footer status line (Phase 3.3) was removed at the owner's request.
+- Section headings no longer show the chapter numeral or the 其鸿 seal, at the owner's request; the nav, table of contents and ⌘K palette keep the numerals.
+- The horizontal backdrop drift was replaced by a vertical hanging-scroll pan, and the backdrop was re-baked without blur. See `2026-12-23-hanging-scroll-backdrop-design.md`.
+
 ## Left to the builder
 
 - Exact durations and easings within the ranges above; the precise ink-bleed and brush techniques, as long as they end in crisp, filter-free content.

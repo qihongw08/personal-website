@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { profile } from "@/content/profile";
 import { DashedLink } from "@/components/shared/DashedLink";
-import { TerminalShell } from "./TerminalShell";
 import { HanziChar } from "./HanziChar";
 import { REDUCED_MOTION_QUERY, useMediaQuery } from "@/lib/use-media-query";
 
@@ -151,7 +150,19 @@ function TypedName({
       className="mt-3 font-display font-bold text-[var(--ink)]"
       style={NAME_STYLE}
     >
-      {typed}
+      {line.written.length > 0
+        ? Array.from(typed).map((char, i) =>
+            HAN.test(char) ? (
+              <HanziChar key={`${lineIdx}-t${i}`} char={char} animate={false} />
+            ) : (
+              // Regular weight, so punctuation doesn't outweigh the brush
+              // strokes around it.
+              <span key={`${lineIdx}-t${i}`} className="font-normal">
+                {char}
+              </span>
+            ),
+          )
+        : typed}
       {chars.map((char, i) => (
         <HanziChar
           key={`${lineIdx}-${i}`}
@@ -165,6 +176,7 @@ function TypedName({
 }
 
 const noop = () => {};
+const HAN = /\p{Script=Han}/u;
 
 export function Terminal() {
   // Reduced motion skips the boot sequence and the name loop: everything
@@ -178,8 +190,6 @@ export function Terminal() {
   const [cmd3, setCmd3] = useState("");
   const [infoIdx, setInfoIdx] = useState(0);
   const [typedInfo, setTypedInfo] = useState<string[]>([""]);
-
-  const shellInputRef = useRef<HTMLInputElement>(null);
 
   // The name loop only runs while someone can see it.
   const rootRef = useRef<HTMLDivElement>(null);
@@ -337,17 +347,9 @@ export function Terminal() {
         <div aria-hidden className="w-[42px]" />
       </div>
 
-      {/* Clicking anywhere in the terminal (outside links and the input)
-          focuses the prompt, like a real one. */}
       <div
         className="px-6 py-6"
         style={{ fontFamily: TERM_FONT, minHeight: 360 }}
-        onClick={(e) => {
-          if (!done) return;
-          if (e.target instanceof Element && e.target.closest("a, button, input")) return;
-          if (window.getSelection()?.toString()) return;
-          shellInputRef.current?.focus({ preventScroll: true });
-        }}
       >
         {/* Screen readers get the finished text once, not every keystroke. */}
         <h1 className="sr-only">
@@ -434,8 +436,22 @@ export function Terminal() {
           </div>
         )}
 
-        {/* The session is ready: a prompt visitors can type into. */}
-        {done && <TerminalShell inputRef={shellInputRef} />}
+        {/* Idle prompt: the session is ready for the next command. */}
+        {done && (
+          <div
+            aria-hidden
+            className="mt-6"
+            style={{
+              color: "var(--ink-faint)",
+              fontSize: 12,
+              minHeight: "1.5em",
+              animation: "fadeIn 0.4s ease both",
+            }}
+          >
+            <span className="text-[var(--brand)]">❯</span>
+            <BlinkCursor color="var(--ink-faint)" height="0.85em" />
+          </div>
+        )}
       </div>
     </div>
   );
