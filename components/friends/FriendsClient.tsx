@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FriendGraph } from "@/components/friend-graph";
 import type { FriendNode, RootNode } from "@/components/friend-graph";
 import { tagRegistry, type FriendTag } from "@/content/friends";
@@ -37,7 +37,28 @@ export function FriendsClient({ root, height = 680 }: Props) {
     return () => window.removeEventListener("resize", compute);
   }, [height]);
 
+  // The graph sits at the bottom of the page, so its data and its (fairly
+  // heavy) first render wait until it's within ~800px of the viewport
+  // instead of competing with the hero during load.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
   useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setNear(true);
+        io.disconnect();
+      },
+      { rootMargin: "800px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!near) return;
     const controller = new AbortController();
 
     fetch("/api/friends", { signal: controller.signal })
@@ -52,13 +73,19 @@ export function FriendsClient({ root, height = 680 }: Props) {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [near]);
 
   return (
-    <div style={{ minHeight: renderHeight }}>
+    <div ref={wrapRef} style={{ minHeight: renderHeight }}>
       {state.status === "loaded" ? (
         <FriendGraph<FriendTag>
-          root={state.root ?? root}
+          // The scraped root can lack a usable photo (e.g. an expired
+          // LinkedIn link); the site's own profile photo fills in.
+          root={
+            state.root
+              ? { ...state.root, photo: state.root.photo ?? root.photo }
+              : root
+          }
           friends={state.friends}
           tags={tagRegistry}
           height={renderHeight}

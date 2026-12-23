@@ -49,6 +49,16 @@ export type Project = {
   activityRange?: string;
 };
 
+// The best place to send someone for a project: the live product, then the
+// App Store listing, then its source.
+export function projectLink(p: Project): string {
+  if (p.liveUrl) return p.liveUrl;
+  if (p.appStoreUrl) return p.appStoreUrl;
+  return p.source.kind === "single"
+    ? `https://github.com/${p.source.owner}/${p.source.repo}`
+    : p.source.linkUrl;
+}
+
 export const projects: Project[] = [
   {
     name: "EyeCraft",

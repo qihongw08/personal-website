@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import Image from "next/image";
 import {
   motion,
   useReducedMotion,
@@ -9,19 +10,31 @@ import {
 } from "motion/react";
 import { experience } from "@/content/experience";
 import { SectionHeader } from "@/components/shared/SectionHeader";
+import { MOBILE_QUERY, useMediaQuery } from "@/lib/use-media-query";
+
+// The career spine as a dry-brush stroke in a 12×1000 box: the width swells
+// and thins along its length, wobbles a little, and tapers at both ends.
+// Deterministic, so server and client render the same path.
+const BRUSH_PATH = (() => {
+  const steps = 64;
+  const left: string[] = [];
+  const right: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const y = (i / steps) * 1000;
+    const taper = Math.min(1, i / 5, (steps - i) / 5);
+    const half =
+      taper *
+      (1.2 + 0.9 * Math.abs(Math.sin(i * 0.37 + 0.6)) + 0.35 * Math.sin(i * 1.7));
+    const wobble = 0.7 * Math.sin(i * 0.21 + 1.3);
+    left.push(`${(6 + wobble - half).toFixed(2)} ${y.toFixed(1)}`);
+    right.push(`${(6 + wobble + half).toFixed(2)} ${y.toFixed(1)}`);
+  }
+  return `M${left.join(" L")} L${right.reverse().join(" L")} Z`;
+})();
 
 export function Career() {
   const reduceMotion = useReducedMotion();
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(
-      "(max-width: 768px), (hover: none) and (pointer: coarse)",
-    );
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
   // Any path that previously respected reduced-motion should also drop heavy
   // effects on mobile (backdrop blur + 3D transforms + infinite loops tank
   // phone GPUs, regardless of the user's prefers-reduced-motion setting).
@@ -45,9 +58,9 @@ export function Career() {
       id="career"
       className="relative mx-auto max-w-[1100px] overflow-hidden px-5 pt-20 pb-16 sm:px-6 md:px-10 md:pt-[140px] md:pb-[100px]"
     >
-      <SectionHeader title="Career" />
+      <SectionHeader chapter="career" />
 
-      <div ref={timelineRef} className="relative" style={{ position: "relative" }}>
+      <div ref={timelineRef} data-dim-group className="relative">
         {/* Faint static track — always fully rendered so the line has a shape before scroll.
             On <lg viewports the spine sits 14px from the left so cards stack to its right;
             at lg+ it returns to the centerline for the alternating layout. */}
@@ -56,16 +69,29 @@ export function Career() {
           className="absolute left-[14px] top-0 bottom-0 z-[1] w-px lg:left-1/2 lg:-translate-x-1/2"
           style={{ background: "rgba(26,26,46,0.08)" }}
         />
-        {/* Scroll-linked progressed gradient — fills top→down as the user scrolls */}
+        {/* The brush paints down the spine as you scroll: an ink stroke that
+            swells and thins, revealed top to bottom by scroll progress. */}
         <motion.div
           aria-hidden
-          className="absolute left-[14px] top-0 bottom-0 z-[1] w-px origin-top lg:left-1/2 lg:-translate-x-1/2"
-          style={{
-            background:
-              "linear-gradient(to bottom, var(--brand), rgba(124,58,237,0.35), transparent)",
-            scaleY: lite ? 1 : lineScale,
-          }}
-        />
+          className="absolute left-[14px] top-0 bottom-0 z-[1] w-2 origin-top -translate-x-1/2 lg:left-1/2"
+          style={{ scaleY: lite ? 1 : lineScale }}
+        >
+          <svg
+            viewBox="0 0 12 1000"
+            preserveAspectRatio="none"
+            className="block h-full w-full"
+          >
+            <defs>
+              <linearGradient id="career-brush" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="var(--brand)" />
+                <stop offset="55%" stopColor="var(--brand)" stopOpacity="0.75" />
+                <stop offset="85%" stopColor="var(--brand-purple)" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="var(--brand-purple)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={BRUSH_PATH} fill="url(#career-brush)" />
+          </svg>
+        </motion.div>
 
         {experience.map((exp, i) => {
           const isLeft = i % 2 === 0;
@@ -87,57 +113,7 @@ export function Career() {
                     : "lg:justify-start lg:pl-9"
                 }`}
               >
-                <div className="relative w-full max-w-[460px]">
-                  {/* Water droplet — impact glow plus concentric ripples on reveal */}
-                  {!lite && (
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center"
-                    >
-                      {/* Impact splash — blur-free soft gradient is cheaper than filter:blur */}
-                      <motion.div
-                        className="absolute -inset-12"
-                        style={{
-                          background:
-                            "radial-gradient(circle at center, rgba(8,145,178,0.55), rgba(8,145,178,0.2) 35%, transparent 70%)",
-                          willChange: "transform, opacity",
-                        }}
-                        initial={{ opacity: 0, scale: 0.6 }}
-                        whileInView={{
-                          opacity: [0, 0.8, 0],
-                          scale: [0.6, 1.05, 1.15],
-                        }}
-                        viewport={revealViewport}
-                        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                      />
-                      {/* Ripple rings — two staggered concentric waves */}
-                      {[
-                        { delay: 0, dur: 1.2, stroke: 1.5, max: 2.2 },
-                        { delay: 0.22, dur: 1.4, stroke: 1, max: 2.8 },
-                      ].map((r, k) => (
-                        <motion.span
-                          key={k}
-                          className="absolute aspect-square rounded-full"
-                          style={{
-                            width: "58%",
-                            border: `${r.stroke}px solid rgba(8,145,178,0.7)`,
-                          }}
-                          initial={{ scale: 0.35, opacity: 0 }}
-                          whileInView={{
-                            scale: [0.35, r.max],
-                            opacity: [0, 0.75, 0],
-                          }}
-                          viewport={revealViewport}
-                          transition={{
-                            duration: r.dur,
-                            delay: r.delay,
-                            ease: [0.16, 1, 0.3, 1],
-                            times: [0, 0.15, 1],
-                          }}
-                        />
-                      ))}
-                    </div>
-                  )}
+                <div data-dim-item className="relative w-full max-w-[460px]">
                   <motion.div
                     className="glass-card glass-lift relative z-[2] rounded-xl px-7 py-6"
                     style={{
@@ -189,11 +165,18 @@ export function Career() {
                             border: "1px solid var(--glass-border)",
                           }}
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          {/* Logos vary in shape, so the size comes from the
+                              file (0×0 + sizes, Next's pattern for unknown
+                              dimensions). min-w-8 holds a square slot until
+                              it loads; sizes covers the widest a logo can
+                              render. */}
+                          <Image
                             src={exp.logo}
                             alt=""
-                            className="h-8 w-auto max-w-[120px] object-contain"
+                            width={0}
+                            height={0}
+                            sizes="120px"
+                            className="h-8 w-auto min-w-8 max-w-[120px] object-contain"
                           />
                         </div>
                       )}
@@ -204,14 +187,20 @@ export function Career() {
                     <p className="my-3.5 text-[13px] leading-[1.7] text-[var(--ink-muted)]">
                       {exp.description}
                     </p>
-                    {exp.bullets.map((b, j) => (
-                      <div
-                        key={j}
-                        className="mb-0.5 text-xs leading-[1.7] text-[var(--ink-faint)]"
-                      >
-                        {b}
-                      </div>
-                    ))}
+                    <ul className="flex flex-col gap-1.5">
+                      {exp.bullets.map((b) => (
+                        <li
+                          key={b}
+                          className="relative pl-3.5 text-xs leading-[1.7] text-[var(--ink-faint)]"
+                        >
+                          <span
+                            aria-hidden
+                            className="absolute left-0 top-[0.8em] h-[2px] w-1.5 rounded-full bg-[rgba(8,145,178,0.5)]"
+                          />
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
                     <div className="mt-3.5 flex flex-wrap gap-1.5">
                       {exp.tags.map((t) => (
                         <span
@@ -267,15 +256,32 @@ export function Career() {
                         ? "2px dashed var(--brand)"
                         : "2px solid var(--surface)",
                   }}
-                  initial={{ opacity: 0 }}
-                  whileInView={{ opacity: 1 }}
+                  initial={{ opacity: 0, scale: 0 }}
+                  whileInView={{ opacity: 1, scale: [0, 1.3, 1] }}
                   viewport={revealViewport}
                   transition={{
-                    duration: lite ? 0.3 : 0.6,
+                    duration: lite ? 0.3 : 0.5,
                     delay: lite ? 0 : 0.3,
                     ease: "easeOut",
+                    times: [0, 0.6, 1],
                   }}
                 />
+                {/* The drop's ink spreads once into the paper. */}
+                {!lite && (
+                  <motion.span
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                    style={{ border: "1.5px solid var(--brand)" }}
+                    initial={{ opacity: 0, scale: 0.6 }}
+                    whileInView={{ opacity: [0, 0.55, 0], scale: [0.6, 2.8] }}
+                    viewport={revealViewport}
+                    transition={{
+                      duration: 0.9,
+                      delay: 0.4,
+                      ease: [0.16, 1, 0.3, 1],
+                      times: [0, 0.2, 1],
+                    }}
+                  />
+                )}
               </div>
 
               <motion.div

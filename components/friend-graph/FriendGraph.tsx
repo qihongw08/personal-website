@@ -78,6 +78,11 @@ function Avatar({
   size: number;
   accent: string;
 }) {
+  // Remote photos can die after the fact (LinkedIn's signed CDN URLs
+  // expire), so a failed load falls back to initials instead of a broken
+  // image. Keyed by URL so a fresh URL gets another try.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showPhoto = photo !== undefined && photo !== "" && failedSrc !== photo;
   return (
     <div
       style={{
@@ -97,13 +102,14 @@ function Avatar({
         color: accent,
       }}
     >
-      {photo ? (
+      {showPhoto ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={photo}
           alt=""
           loading="lazy"
           draggable={false}
+          onError={() => setFailedSrc(photo)}
           style={{
             width: "100%",
             height: "100%",
@@ -1175,7 +1181,9 @@ export function FriendGraph<T extends string = string>({
         ref={svgRef}
         viewBox={viewBoxAttr}
         preserveAspectRatio="xMidYMid meet"
-        role="img"
+        // A group, not an image: role="img" would hide every friend link
+        // inside from screen readers.
+        role="group"
         aria-label={`Friend network graph with ${friends.length} connections.`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

@@ -76,7 +76,7 @@ export function MiniActivityGraph({ activity }: { activity: ActivityBuckets }) {
   const [hover, setHover] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
-  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = wrapRef.current?.getBoundingClientRect();
     if (!rect || n < 1) return;
     const xRatio = (e.clientX - rect.left) / rect.width;
@@ -85,24 +85,40 @@ export function MiniActivityGraph({ activity }: { activity: ActivityBuckets }) {
   };
 
   const hoverPt = hover !== null ? pts[hover] : null;
-  const hoverPctX = hover !== null && n > 1 ? (hover / (n - 1)) * 100 : 50;
+  // Same coordinate space as the SVG, so the dot and tooltip sit on the line.
+  const hoverPctX = hoverPt ? (hoverPt.x / W) * 100 : 50;
+  const hoverPctY = hoverPt ? (hoverPt.y / H) * 100 : 50;
 
   return (
     <div className="mt-3">
+      {/* pan-y keeps vertical page scroll on touch while a sideways drag
+          scrubs through the buckets. */}
       <div
         ref={wrapRef}
-        onMouseMove={onMove}
-        onMouseLeave={() => setHover(null)}
+        onPointerDown={onMove}
+        onPointerMove={onMove}
+        onPointerLeave={() => setHover(null)}
+        onPointerCancel={() => setHover(null)}
         className="relative"
-        style={{ height: 50 }}
+        style={{ height: 50, touchAction: "pan-y" }}
       >
+        {hoverPt && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute z-[1] h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-[var(--brand)] shadow-[0_0_0_3px_rgba(8,145,178,0.15)]"
+            style={{ left: `${hoverPctX}%`, top: `${hoverPctY}%` }}
+          />
+        )}
         {hover !== null && (
+          // Shifting by the point's own percentage pins the tooltip's left
+          // edge at the start, its right edge at the end, and centers it in
+          // between, so it never spills out of the card.
           <div
-            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-[var(--glass-border)] bg-white px-2 py-1 font-mono text-[10px] text-[var(--ink)] shadow-sm"
+            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-[var(--glass-border)] bg-[var(--surface)] px-2 py-1 font-mono text-[10px] text-[var(--ink)] shadow-sm"
             style={{
               left: `${hoverPctX}%`,
               top: -34,
-              transform: "translateX(-50%)",
+              transform: `translateX(-${hoverPctX}%)`,
             }}
           >
             <span className="font-semibold text-[var(--brand)]">
@@ -135,30 +151,19 @@ export function MiniActivityGraph({ activity }: { activity: ActivityBuckets }) {
             vectorEffect="non-scaling-stroke"
           />
           {hoverPt && (
-            <>
-              <line
-                x1={hoverPt.x}
-                y1={PAD}
-                x2={hoverPt.x}
-                y2={H - PAD}
-                stroke="rgba(8,145,178,0.3)"
-                strokeWidth="0.5"
-                vectorEffect="non-scaling-stroke"
-              />
-              <circle
-                cx={hoverPt.x}
-                cy={hoverPt.y}
-                r={2.5}
-                fill="rgba(8,145,178,1)"
-                stroke="white"
-                strokeWidth="1"
-                vectorEffect="non-scaling-stroke"
-              />
-            </>
+            <line
+              x1={hoverPt.x}
+              y1={PAD}
+              x2={hoverPt.x}
+              y2={H - PAD}
+              stroke="rgba(8,145,178,0.3)"
+              strokeWidth="1"
+              vectorEffect="non-scaling-stroke"
+            />
           )}
         </svg>
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[9px] text-[var(--ink-faint)]">
+      <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--ink-faint)]">
         {ticks.map((t, i) => (
           <span key={i}>{t}</span>
         ))}

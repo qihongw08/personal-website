@@ -26,7 +26,8 @@ export const tagRegistry: Record<FriendTag, TagDefinition> = {
 /**
  * Manual photo fallbacks — LinkedIn URL → filename inside the
  * linkedin-profile/ folder in Vercel Blob.
- * Used only when the scraped JSON has no photo for that profile.
+ * Used only when the scrape has no usable photo for that profile: no copy
+ * in linkedin-profile/photos/ and no unexpired LinkedIn link.
  * Example: "https://www.linkedin.com/in/example": "example.jpg"
  */
 export const friendPhotoOverrides: Record<string, string> = {

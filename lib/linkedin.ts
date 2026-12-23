@@ -1,51 +1,19 @@
 import { head } from "@vercel/blob";
-import { z } from "zod";
 import type { FriendNode, RootNode } from "@/components/friend-graph";
+import {
+  ApifyProfileSchema,
+  handleFromUrl,
+  idFromUrl,
+  isExpiredLinkedinUrl,
+  pickLinkedinPhoto,
+  pickUrl,
+  type ApifyProfile,
+} from "./linkedin-profile";
 
 const BLOB_PATHNAME = "linkedin-profile/profiles.json";
 
-const PictureAssetSchema = z.object({
-  url: z.string().nullish(),
-  sizes: z
-    .array(
-      z.object({
-        url: z.string(),
-        width: z.number().nullish(),
-        height: z.number().nullish(),
-      }),
-    )
-    .nullish(),
-});
-
-const ApifyProfileSchema = z
-  .object({
-    linkedinUrl: z.string().nullish(),
-    url: z.string().nullish(),
-    profileUrl: z.string().nullish(),
-    publicIdentifier: z.string().nullish(),
-    firstName: z.string().nullish(),
-    lastName: z.string().nullish(),
-    fullName: z.string().nullish(),
-    name: z.string().nullish(),
-    headline: z.string().nullish(),
-    photo: z.string().nullish(),
-    photoUrl: z.string().nullish(),
-    pictureUrl: z.string().nullish(),
-    profilePic: z.string().nullish(),
-    profilePicHighQuality: z.string().nullish(),
-    profilePicture: z.union([z.string(), PictureAssetSchema]).nullish(),
-  })
-  .loose();
-
-type ApifyProfile = z.infer<typeof ApifyProfileSchema>;
-
 function normalizeUrl(url: string): string {
   return url.trim().replace(/\/+$/, "").toLowerCase().replace("://www.", "://");
-}
-
-function handleFromUrl(url: string): string {
-  const m = url.match(/\/in\/([^/?#]+)/i);
-  return m?.[1] ?? url;
 }
 
 function titleCase(slug: string): string {
@@ -55,13 +23,6 @@ function titleCase(slug: string): string {
     .filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
-}
-
-function idFromUrl(url: string): string {
-  return handleFromUrl(url)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 }
 
 function fallbackNode<T extends string>(url: string, tags: T[]): FriendNode<T> {
@@ -74,10 +35,6 @@ function fallbackNode<T extends string>(url: string, tags: T[]): FriendNode<T> {
   };
 }
 
-function pickUrl(p: ApifyProfile): string | undefined {
-  return p.linkedinUrl ?? p.url ?? p.profileUrl ?? undefined;
-}
-
 function pickName(p: ApifyProfile, url: string): string {
   if (p.fullName) return p.fullName;
   if (p.name) return p.name;
@@ -87,26 +44,13 @@ function pickName(p: ApifyProfile, url: string): string {
   return titleCase(handleFromUrl(url));
 }
 
+// The scrape's permanent Blob copy first, then LinkedIn's own URL while its
+// signature is still valid. An expired link counts as no photo, so the
+// override or initials take over without a request that's bound to fail.
 function pickPhoto(p: ApifyProfile): string | undefined {
-  if (p.photo) return p.photo;
-  if (typeof p.profilePicture === "string") return p.profilePicture;
-  if (p.profilePicture) {
-    const sizes = p.profilePicture.sizes;
-    if (sizes && sizes.length > 0) {
-      const best = [...sizes].sort(
-        (a, b) => (b.width ?? 0) - (a.width ?? 0),
-      )[0];
-      if (best?.url) return best.url;
-    }
-    if (p.profilePicture.url) return p.profilePicture.url;
-  }
-  return (
-    p.profilePicHighQuality ??
-    p.pictureUrl ??
-    p.profilePic ??
-    p.photoUrl ??
-    undefined
-  );
+  if (p.rehostedPhoto) return p.rehostedPhoto;
+  const linkedin = pickLinkedinPhoto(p);
+  return linkedin && !isExpiredLinkedinUrl(linkedin) ? linkedin : undefined;
 }
 
 type BlobResult = { profiles: ApifyProfile[]; blobBase: string | null };
@@ -117,7 +61,9 @@ async function fetchProfilesFromBlob(): Promise<BlobResult> {
     const blob = await head(BLOB_PATHNAME);
     // Derive the folder prefix so callers can build sibling URLs by filename.
     const blobBase = blob.url.slice(0, blob.url.lastIndexOf("/") + 1);
-    const res = await fetch(blob.url, { cache: "no-store" });
+    // Cached like the route's own revalidate window. A no-store read would
+    // turn /api/friends dynamic. The scrape only lands weekly.
+    const res = await fetch(blob.url, { next: { revalidate: 3600 } });
     if (!res.ok) return { profiles: [], blobBase: null };
     const raw: unknown = await res.json();
     if (!Array.isArray(raw)) return { profiles: [], blobBase: null };
@@ -184,7 +130,7 @@ export async function buildFriendNodesFromLinkedin<T extends string>(
       root = {
         name: pickName(match, rootUrl),
         headline: match.headline ?? undefined,
-        photo: pickPhoto(match) ?? undefined,
+        photo: pickPhoto(match),
         link: rootUrl,
       };
     }

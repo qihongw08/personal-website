@@ -65,20 +65,20 @@ export async function Projects() {
       id="projects"
       className="mx-auto max-w-[1100px] px-5 pt-20 pb-16 sm:px-6 md:px-10 md:pt-[140px] md:pb-[100px]"
     >
-      <FadeInWhenVisible>
-        <SectionHeader title="Projects" />
+      <SectionHeader chapter="projects" />
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {resolved.map(({ project, stats, linkUrl }) => (
-            <ProjectCard
-              key={project.name}
-              project={project}
-              stats={stats}
-              linkUrl={linkUrl}
-            />
-          ))}
-        </div>
-      </FadeInWhenVisible>
+      <div data-dim-group className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {resolved.map(({ project, stats, linkUrl }, i) => (
+          <FadeInWhenVisible
+            key={project.name}
+            y={24}
+            delay={(i % 2) * 0.09}
+            className="h-full"
+          >
+            <ProjectCard project={project} stats={stats} linkUrl={linkUrl} />
+          </FadeInWhenVisible>
+        ))}
+      </div>
     </section>
   );
 }

@@ -13,6 +13,9 @@
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-handwritten: var(--font-handwritten);
+  /* System CJK faces for chapter numerals; no CJK web font. */
+  --font-cjk: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", sans-serif;
 
   --color-brand: var(--brand);
   --color-brand-purple: var(--brand-purple);
@@ -69,6 +72,9 @@
   --ink: #1a1a2e;
   --ink-muted: rgba(26, 26, 46, 0.72);
   --ink-faint: rgba(26, 26, 46, 0.66);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Damped spring, ~4.5% overshoot, settles in ~0.69s. */
+  --ease-spring: linear(0 0%, 0.061 4.2%, 0.201 8.3%, 0.372 12.5%, 0.542 16.7%, 0.693 20.8%, 0.816 25%, 0.908 29.2%, 0.973 33.3%, 1.013 37.5%, 1.036 41.7%, 1.045 45.8%, 1.045 50%, 1.04 54.2%, 1.033 58.3%, 1.025 62.5%, 1.018 66.7%, 1.011 70.8%, 1.006 75%, 1.003 79.2%, 1 83.3%, 0.999 87.5%, 0.998 91.7%, 0.998 95.8%, 1 100%);
   /* Liquid-glass surfaces — cream tint + heavy backdrop blur.
      Cards using `.glass-card` utility pick up the blur + saturate
      automatically. Inline bg-[var(--glass-bg)] still works too. */
@@ -135,7 +141,35 @@
 
   html {
     scroll-behavior: smooth;
+    /* Anchor jumps land with the section's own top padding clearing the
+       fixed 64px nav, instead of a JS offset per call site. */
+    scroll-padding-top: 16px;
+    /* Keeps the page from shifting sideways when the lightbox or the mobile
+       menu locks body scroll on desktop scrollbars. */
+    scrollbar-gutter: stable;
     font-family: var(--font-body);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* Chapter underline: the brush stroke paints left to right once its
+     header is in view (data-drawn is set by SectionHeader). */
+  .brush-stroke {
+    clip-path: inset(0 100% 0 0);
+    filter: drop-shadow(0 2px 6px rgba(8, 145, 178, 0.28));
+  }
+  .brush-stroke[data-drawn="true"] {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path 0.7s var(--ease-out-expo) 0.25s;
   }
 
   body {
@@ -161,7 +195,7 @@
     backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-shadow);
     transition: background 0.3s ease, border-color 0.3s ease,
-      box-shadow 0.3s ease;
+      box-shadow 0.3s ease, opacity 0.35s ease;
   }
   .glass-card:hover {
     background: var(--glass-sheen), var(--glass-bg-hover);
@@ -173,7 +207,8 @@
   @media (hover: hover) and (pointer: fine) {
     .glass-card.glass-lift {
       transition: background 0.3s ease, border-color 0.3s ease,
-        box-shadow 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow 0.3s ease, opacity 0.35s ease,
+        transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .glass-card.glass-lift:hover {
       transform: translateY(-4px);
@@ -187,6 +222,45 @@
     .glass-card.glass-lift:hover {
       transform: none;
     }
+  }
+
+  /* Card spotlight: a soft light under the cursor, painted between the
+     card's glass and its content (z-index -1 inside the card's own stacking
+     context). CardSpotlight writes --spot-x/--spot-y on the hovered card
+     only, so only that card repaints. */
+  .glass-card.glass-lift {
+    position: relative;
+    isolation: isolate;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .glass-card.glass-lift::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(
+        380px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        rgba(8, 145, 178, 0.11),
+        transparent 65%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .glass-card.glass-lift:hover::before {
+      opacity: 1;
+    }
+
+    /* Focus dimming: while one card in a group is hovered, the rest
+       recede. */
+    [data-dim-group]:has([data-dim-item]:hover)
+      [data-dim-item]:not(:hover) {
+      opacity: 0.55;
+    }
+  }
+  [data-dim-item]:not(.glass-card) {
+    transition: opacity 0.35s ease;
   }
   /* Glass nested inside a .glass-card. The parent's backdrop-filter makes it a
      backdrop root, so a child could only blur the card's own flat fill, not
@@ -218,8 +292,20 @@
       inset 0 -1px 0 rgba(255, 255, 255, 0.3);
     transform: translateY(-2px);
   }
+  .glass-tile:is(a, button):active {
+    transform: translateY(0) scale(0.96);
+  }
+  /* Tiles settle with a slight spring where linear() easing exists; older
+     browsers keep the plain ease above. */
+  @supports (transition-timing-function: linear(0, 1)) {
+    .glass-tile {
+      transition: background 0.3s ease, border-color 0.3s ease,
+        box-shadow 0.3s ease, transform 0.69s var(--ease-spring);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .glass-tile:is(a, button, li):hover {
+    .glass-tile:is(a, button, li):hover,
+    .glass-tile:is(a, button):active {
       transform: none;
     }
   }
@@ -239,6 +325,7 @@
 
   ::-webkit-scrollbar {
     width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
@@ -249,6 +336,131 @@
   }
   ::-webkit-scrollbar-thumb:hover {
     background: rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* For scrollers that carry their own affordance (edge fades, arrow buttons). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Hanging-scroll pan: the backdrop rises as the page scrolls, so the view
+   travels down the painting from sky to lake, the way a hanging scroll is
+   read. The layer is taller than the viewport by exactly the distance it
+   travels; lvh keeps it steady while the mobile URL bar collapses. Phones
+   pan less, so their strip is never stretched much. Compositor-only;
+   browsers without scroll timelines (and reduced-motion visitors) keep a
+   still backdrop. */
+.hanging-scroll {
+  --pan: 25lvh;
+  height: calc(100lvh + var(--pan));
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .hanging-scroll {
+    --pan: 15lvh;
+  }
+}
+@keyframes hangingScrollPan {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-1 * var(--pan)));
+  }
+}
+@keyframes rulerFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hanging-scroll {
+      animation: hangingScrollPan linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+  /* Progress feedback rather than decoration, so it runs regardless. */
+  .ruler-fill {
+    animation: rulerFill linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+/* Time of day in Brooklyn tints the backdrop (lib/daypart.ts sets
+   html[data-daypart]). A flat translucent layer over the wash, no blend
+   modes (those would re-blend on every scroll frame as the painting pans).
+   Cards and text keep their light styling; at night faint ink on a card
+   still clears ~5:1. */
+html[data-daypart="dawn"] {
+  --daypart-tint: rgba(250, 196, 186, 0.16);
+}
+html[data-daypart="dusk"] {
+  --daypart-tint: rgba(246, 178, 110, 0.18);
+}
+html[data-daypart="night"] {
+  --daypart-tint: rgba(28, 44, 92, 0.24);
+}
+.backdrop-wash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--daypart-tint, transparent);
+  transition: background-color 0.8s ease;
+}
+
+/* A pinned tint spreads like ink from where it was chosen (--vt-x/--vt-y). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: inkSpread 0.9s var(--ease-out-expo) both;
+}
+@keyframes inkSpread {
+  from {
+    clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+.nav-logo {
+  transition: transform 0.3s ease-out;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  .nav-logo {
+    transition: transform 0.69s var(--ease-spring);
+  }
+}
+.nav-logo:hover {
+  transform: rotate(-6deg) scale(1.04);
+}
+.nav-logo:active {
+  transform: rotate(-6deg) scale(0.95);
+}
+
+/* Pure CSS so the hero reveal starts with the first paint, not after
+   hydration. It starts at 0.01, not 0: Chrome skips content painted at
+   opacity 0 when measuring Largest Contentful Paint, and the fade runs on the
+   compositor without repainting, so a 0 start pushed LCP ~1.5s past the
+   moment the hero actually appears on slow phones. */
+@keyframes riseIn {
+  from {
+    opacity: 0.01;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

@@ -1,27 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { MOBILE_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { Terminal } from "./Terminal";
 
 export function Hero() {
-  const [loaded, setLoaded] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
   const [orbsActive, setOrbsActive] = useState(true);
   const sectionRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    const t = setTimeout(() => setLoaded(true), 100);
-    return () => clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 768px), (hover: none) and (pointer: coarse)");
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
 
   // Pause the floating-orb keyframe animations whenever the hero is offscreen.
   // The orbs need no filter: blur — their radial gradients already fade to
@@ -36,13 +22,6 @@ export function Hero() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-
-  const scrollDown = () => {
-    const el = document.getElementById("about");
-    if (!el) return;
-    const y = el.getBoundingClientRect().top + window.pageYOffset - 80;
-    window.scrollTo({ top: y });
-  };
 
   return (
     <section
@@ -80,34 +59,31 @@ export function Hero() {
         }}
       />
 
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={loaded ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+      <div
         className="relative z-10 w-full"
+        style={{ animation: "riseIn 1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both" }}
       >
         <Terminal />
-      </motion.div>
+      </div>
 
-      <motion.button
-        onClick={scrollDown}
-        initial={{ opacity: 0 }}
-        animate={loaded ? { opacity: 0.55 } : {}}
-        transition={{ duration: 1.5, delay: 0.5 }}
-        className="absolute bottom-6 flex cursor-pointer flex-col items-center gap-2 px-6 py-3 sm:bottom-10"
+      <a
+        href="#about"
         aria-label="Scroll to about section"
+        className="group absolute bottom-6 flex flex-col items-center gap-2 rounded-lg px-6 py-3 sm:bottom-10"
+        style={{ animation: "fadeIn 1.5s ease 0.6s both" }}
       >
-        <span className="text-[11px] uppercase tracking-[3px] text-[var(--ink-faint)]">
+        <span className="text-[11px] uppercase tracking-[3px] text-[var(--ink-faint)] opacity-80 transition-colors duration-300 group-hover:text-[var(--brand)] group-hover:opacity-100">
           Scroll
         </span>
-        <div
-          className="h-[30px] w-[2px]"
+        <span
+          aria-hidden
+          className="h-[30px] w-[2px] origin-top opacity-60 transition-transform duration-300 ease-out group-hover:scale-y-125"
           style={{
             background:
               "linear-gradient(to bottom, var(--ink-faint), transparent)",
           }}
         />
-      </motion.button>
+      </a>
     </section>
   );
 }

@@ -10,6 +10,7 @@ Production port of a Claude Design handoff. Next.js 15 (App Router) on Vercel, p
 - **shadcn/ui** component primitives live in `components/ui/` — add via `bunx shadcn@latest add <name>`
 - **Framer Motion** (`motion/react`) for DOM-level animation; FriendGraph is SVG with CSS keyframe loops
 - **Octokit** (REST + GraphQL) for GitHub data; **zod** validates env
+- **Vercel Web Analytics** (`@vercel/analytics`, `<Analytics />` in `app/layout.tsx`): cookieless page views; it only reports from Vercel deployments
 - **Bun** for install + local scripts: `bun run dev`, `bun run build`, `bunx tsc --noEmit`
 
 ## Single Source of Truth
@@ -25,6 +26,7 @@ Every user-visible string, number, or photo path lives in `content/*.ts`:
 | `content/hobbies.ts` | Badminton / Hiking / EDM copy + photo labels |
 | `content/friends.ts` | Friend names + tag mapping for the graph |
 | `content/song.ts` | Spotify track ID for the embed |
+| `content/chapters.ts` | Chapter numerals, titles and nav labels (序 一 二 三 四 五) |
 
 **Never hardcode user-visible data in a component.** If you find yourself typing Qihong's GPA, email, or a tag, check `content/` first and add/edit it there.
 
@@ -41,9 +43,9 @@ shadcn's own tokens (`--primary`, `--accent`, `--card`, etc.) are kept intact so
 ## Server vs Client
 
 - **Default to Server Components.** `"use client"` only when a component uses state, effects, refs, canvas, or browser-only APIs.
-- Current client components: `Navigation`, `Hero`, `Terminal`, `Career`, `FriendGraph`, `FriendsClient`, `MediaViewer`, `RankHistoryTable`, `FadeInWhenVisible`, `UnregisterServiceWorker`.
+- Current client components: `Navigation`, `Hero`, `Terminal`, `HanziChar`, `CommandPalette`, `StatusClock` (daypart sync), `Career`, `CommitGraph`, `MiniActivityGraph`, `FriendGraph`, `FriendsClient`, `MediaViewer`, `RankHistoryTable`, `TopPlayedTabs`, `FadeInWhenVisible`, `MotionProvider`, `SectionHeader`, `CardSpotlight`, `CopyEmail`, `BackdropLantern`, `UnregisterServiceWorker`. For media queries in client code use `useMediaQuery` (`lib/use-media-query.ts`), which is hydration-safe.
 - `components/friend-graph/` is a standalone, package-ready subfolder — no imports from `content/*` or `lib/*`. It's generic over a string-literal tag union, so callers get compile-time safety on tag keys: `<FriendGraph<"college" | "work">>`. Any domain-specific data stays in `content/friends.ts` and is threaded in via props.
-- `CommitGraph`, `Projects`, `About`, `Hobbies`, `Friends` (the container) are Server Components so GitHub fetches and Spotify markup render without shipping a token or extra JS.
+- `Projects`, `About`, `Hobbies`, `Friends` (the container) are Server Components so GitHub fetches and Spotify markup render without shipping a token or extra JS.
 
 ## GitHub Data
 
@@ -54,7 +56,7 @@ shadcn's own tokens (`--primary`, `--accent`, `--card`, etc.) are kept intact so
 
 All three fail open: they return zeros / synthetic data if `GITHUB_TOKEN` is missing or a call errors out, so the site still renders.
 
-`app/page.tsx` sets `export const revalidate = 3600` → Vercel re-renders hourly via ISR.
+`app/page.tsx` sets `export const revalidate = 3600` → Vercel re-renders hourly via ISR. Keep every fetch the page renders cached (`next: { revalidate }`). A single `cache: "no-store"` silently turns `/` dynamic, and the helpers' `try/catch` blocks hide the bailout. After data-layer changes, `bun run build` should still list `/` and `/api/friends` as ○ with a 1h revalidate. Only the KuGou refresh cron (`readStoredAuth({ fresh: true })`) reads uncached.
 
 ## Secrets
 
@@ -92,3 +94,7 @@ bun run start      # production server
 bunx tsc --noEmit  # type-check
 bun run lint       # eslint
 ```
+
+## Performance harness
+
+`scripts/perf/measure.mjs` measures the budgets in DESIGN.md against a production build (`bun run build && bun run start -- -p 3001`, then `ego-browser nodejs < scripts/perf/measure.mjs`). Re-take its baseline when the measuring machine changes.
