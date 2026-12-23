@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Space_Grotesk, DM_Sans, Geist_Mono, Caveat } from "next/font/google";
 import { profile } from "@/content/profile";
 import { UnregisterServiceWorker } from "@/components/UnregisterServiceWorker";
@@ -84,6 +85,7 @@ export default function RootLayout({
         <MotionProvider>
           <div className="relative z-10">{children}</div>
         </MotionProvider>
+        <Analytics />
       </body>
     </html>
   );

@@ -10,6 +10,7 @@ Production port of a Codex Design handoff. Next.js 15 (App Router) on Vercel, pu
 - **shadcn/ui** component primitives live in `components/ui/` — add via `bunx shadcn@latest add <name>`
 - **Framer Motion** (`motion/react`) for DOM-level animation; raw `<canvas>` + `requestAnimationFrame` for FriendsGraph
 - **Octokit** (REST + GraphQL) for GitHub data; **zod** validates env
+- **Vercel Web Analytics** (`@vercel/analytics`, `<Analytics />` in `app/layout.tsx`): cookieless page views; it only reports from Vercel deployments
 - **Bun** for install + local scripts: `bun run dev`, `bun run build`, `bunx tsc --noEmit`
 
 ## Single Source of Truth
