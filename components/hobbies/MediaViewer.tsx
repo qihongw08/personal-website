@@ -212,7 +212,7 @@ const Polaroid = memo(function Polaroid({
       onPointerDown={onPointerDown}
       // The browser's own image drag would cancel the reshuffle gesture.
       onDragStart={(e) => e.preventDefault()}
-      aria-label={`Open ${item.caption ?? item.label}`}
+      aria-label={`Open ${item.caption ?? item.label}, ${item.type === "video" ? "video" : "photo"} ${index + 1}`}
       data-lifted={lifted || undefined}
       className="group relative flex-shrink-0 rounded-[3px] hover:z-10 focus-visible:z-10"
       style={{ width }}
@@ -242,7 +242,9 @@ const Polaroid = memo(function Polaroid({
           ) : (
             <Image
               src={item.src}
-              alt={item.label}
+              // The button already names the photo; a filename-derived alt here
+              // would contradict that name.
+              alt=""
               fill
               draggable={false}
               sizes={`${width}px`}
@@ -278,10 +280,7 @@ const Polaroid = memo(function Polaroid({
             className="line-clamp-2 text-[15px] leading-[1.1] text-[var(--ink)]"
             style={{ letterSpacing: "0.3px" }}
           >
-            {item.caption ?? ""}
-            {!item.caption && (
-              <span className="text-[var(--ink-faint)]">—</span>
-            )}
+            {item.caption}
           </span>
         </div>
       </div>

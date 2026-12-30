@@ -40,7 +40,7 @@ All colors are defined as CSS custom properties in `app/globals.css`. Use token 
 | `--glass-tile-shadow` | small drop + bright top/left/bottom inset rims | Depth for `.glass-tile` |
 
 | `--glass-clear-bg` / `-hover` | `rgba(248,247,244,0.66)` / `0.76` | Fill for `.glass-clear`, glass with no live blur |
-| `--paper` / `--paper-edge` | `rgba(251,250,247,0.95)` / `rgba(26,26,46,0.1)` | Near-opaque surface with no blur (footer, graph tiles) |
+| `--paper` / `--paper-edge` | `rgba(251,250,247,0.95)` / `rgba(26,26,46,0.1)` | Near-opaque surface with no blur (footer, graph buttons) |
 
 ### Ink (text)
 | Token | Value | Role |
@@ -377,7 +377,7 @@ Reusable, package-ready component at `components/friend-graph/`. Generic over a 
 **Visual**
 - Cluster frame: dashed `6 5` stroke, 16px corner radius, tag-tinted at `55` alpha (fill at `0a`).
 - Cluster label: uppercase tag label(s) joined by ` · ` in Geist Mono, 11px, 1.5px tracking, tag color.
-- Friend tile: 136×140, `--paper` surface, rounded 14px, 52px avatar + name (Space Grotesk 15/600) + optional headline (Geist Mono 12). Tiles never overlap in the initial layout.
+- Friend tile: 136×140, clear glass (white sheen, bright rim, drop shadow, no blur), rounded 14px, 52px avatar + name (Space Grotesk 15/600) + optional headline (Geist Mono 12). Tiles never overlap in the initial layout.
 - Root tile: 160×180, 72px avatar, double-layer shadow with brand-cyan glow.
 - Avatars without a photo, or whose photo fails to load, show tag-tinted initials. Never a broken-image glyph.
 - Photo source order (resolved in `lib/linkedin.ts`): the scrape's permanent Blob copy (`linkedin-profile/photos/`), then LinkedIn's signed URL while it's unexpired, then `friendPhotoOverrides`. The root falls back to the site's own profile photo.

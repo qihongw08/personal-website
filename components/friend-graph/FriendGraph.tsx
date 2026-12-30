@@ -58,15 +58,19 @@ function initialsOf(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+// The root accent is a CSS variable, so a hex alpha suffix would be invalid.
+const tint = (color: string, percent: number) =>
+  `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+
 const TILE_BORDER_COLOR =
-  "var(--graph-tile-border, var(--paper-edge, rgba(26,26,46,0.1)))";
+  "var(--graph-tile-border, rgba(255,255,255,0.85))";
 
 const glassStyle: React.CSSProperties = {
   background:
-    "var(--graph-tile-bg, var(--paper, rgba(251,250,247,0.95)))",
+    "var(--graph-tile-bg, linear-gradient(150deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.3) 55%, rgba(255,255,255,0.45) 100%))",
   border: `1px solid ${TILE_BORDER_COLOR}`,
   boxShadow:
-    "0 8px 24px rgba(26,26,46,0.08), inset 0 1px 0 rgba(255,255,255,0.55)",
+    "0 10px 26px rgba(26,26,46,0.14), 0 1px 4px rgba(26,26,46,0.08), inset 0 1px 0 rgba(255,255,255,0.9)",
 };
 
 function Avatar({
@@ -96,8 +100,8 @@ function Avatar({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: `${accent}1a`,
-        border: `1px solid ${accent}33`,
+        background: tint(accent, 10),
+        border: `1px solid ${tint(accent, 20)}`,
         fontFamily: "var(--font-mono, ui-monospace), monospace",
         fontSize: size * 0.32,
         fontWeight: 600,
@@ -408,7 +412,7 @@ function RootTile<T extends string>({
     borderRadius: ROOT_RADIUS,
     touchAction: engaged ? "none" : "pan-y",
     ...glassStyle,
-    boxShadow: `0 0 0 2px ${accent}55, 0 10px 32px ${accent}2e, inset 0 1px 0 rgba(255,255,255,0.55)`,
+    boxShadow: `0 0 0 2px ${tint(accent, 33)}, 0 10px 32px ${tint(accent, 18)}, inset 0 1px 0 rgba(255,255,255,0.55)`,
     cursor: root.link ? "pointer" : undefined,
   };
 

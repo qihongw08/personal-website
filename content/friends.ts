@@ -17,7 +17,7 @@ export const tagRegistry: Record<FriendTag, TagDefinition> = {
   "GENERATE BUDDY": { label: "Generate Buddy", color: "#0453a8" },
   "COLLEGE FRIEND / COWORKER": {
     label: "College Friend / Coworker",
-    color: "#8a5200",
+    color: "#734400",
   },
   "HACKMIT 2025": { label: "HackMIT '25", color: "#7e22ce" },
   ROOMATE: { label: "Roommate", color: "#166b1c" },
