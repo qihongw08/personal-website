@@ -110,7 +110,7 @@ export function Navigation() {
 
   const raised = scrolled || open;
   const surfaceStyle = {
-    background: raised ? "rgba(248,247,244,0.62)" : "transparent",
+    background: raised ? "rgba(248,247,244,0.9)" : "transparent",
     backdropFilter: raised ? "blur(12px)" : "none",
     WebkitBackdropFilter: raised ? "blur(12px)" : "none",
     borderBottom: raised
@@ -155,14 +155,14 @@ export function Navigation() {
                 <a
                   href={`#${c.id}`}
                   aria-current={isActive ? "true" : undefined}
-                  className={`relative flex items-baseline gap-1.5 py-2 text-[13px] uppercase tracking-[1.5px] transition-colors duration-300 hover:text-[var(--brand)] ${
-                    isActive ? "text-[var(--brand)]" : "text-[var(--ink-muted)]"
+                  className={`relative flex items-baseline gap-1.5 py-2 text-[13px] uppercase tracking-[1.5px] transition-colors duration-300 hover:text-[var(--brand-ink)] ${
+                    isActive ? "text-[var(--brand-ink)]" : "text-[var(--ink-muted)]"
                   }`}
                 >
                   <span
                     aria-hidden
-                    className={`font-cjk hidden text-[11px] tracking-normal transition-opacity duration-300 lg:inline ${
-                      isActive ? "opacity-100" : "opacity-55"
+                    className={`font-cjk hidden text-xs tracking-normal transition-opacity duration-300 lg:inline ${
+                      isActive ? "opacity-100" : "opacity-80"
                     }`}
                   >
                     {c.numeral}
@@ -204,8 +204,8 @@ export function Navigation() {
         <button
           type="button"
           onClick={openPalette}
-          aria-label="Open command palette"
-          className="rounded-md border border-[rgba(26,26,46,0.14)] px-1.5 py-0.5 font-mono text-[10px] tracking-normal text-[var(--ink-faint)] transition-colors duration-200 hover:border-[var(--glass-border-hover)] hover:text-[var(--brand)]"
+          aria-label={`${shortcut}: open command palette`}
+          className="rounded-md border border-[rgba(26,26,46,0.14)] px-2 py-1 font-mono text-xs tracking-normal text-[var(--ink-faint)] transition-colors duration-200 hover:border-[var(--glass-border-hover)] hover:text-[var(--brand-ink)]"
         >
           {shortcut}
         </button>
@@ -218,7 +218,7 @@ export function Navigation() {
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           aria-controls="mobile-menu"
-          className="-mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-[var(--ink-muted)] transition-colors hover:text-[var(--brand)] md:hidden"
+          className="-mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-[var(--ink-muted)] transition-colors hover:text-[var(--brand-ink)] md:hidden"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
@@ -302,7 +302,7 @@ export function Navigation() {
               transition={{ duration: 0.22, ease: EASE_OUT }}
               className="fixed inset-x-0 top-16 z-[999] px-5 pt-2 pb-6 sm:px-6 md:hidden"
               style={{
-                background: "rgba(248,247,244,0.9)",
+                background: "rgba(248,247,244,0.96)",
                 backdropFilter: "blur(16px) saturate(1.4)",
                 WebkitBackdropFilter: "blur(16px) saturate(1.4)",
                 borderBottom: "1px solid var(--glass-border)",
@@ -329,9 +329,9 @@ export function Navigation() {
                         href={`#${c.id}`}
                         aria-current={isActive ? "true" : undefined}
                         onClick={() => setOpen(false)}
-                        className={`flex h-12 items-baseline gap-3 pt-3.5 text-[15px] uppercase tracking-[1.5px] transition-colors active:text-[var(--brand)] ${
+                        className={`flex h-12 items-baseline gap-3 pt-3.5 text-[15px] uppercase tracking-[1.5px] transition-colors active:text-[var(--brand-ink)] ${
                           isActive
-                            ? "font-semibold text-[var(--brand)]"
+                            ? "font-semibold text-[var(--brand-ink)]"
                             : "font-normal text-[var(--ink-muted)]"
                         }`}
                       >
@@ -361,7 +361,7 @@ export function Navigation() {
                   setOpen(false);
                   openPalette();
                 }}
-                className="mt-3 flex h-11 w-full items-center gap-2 rounded-lg border border-[rgba(26,26,46,0.1)] px-3 font-mono text-[12px] text-[var(--ink-faint)] transition-colors active:text-[var(--brand)]"
+                className="mt-3 flex h-11 w-full items-center gap-2 rounded-lg border border-[rgba(26,26,46,0.1)] px-3 font-mono text-[13px] text-[var(--ink-faint)] transition-colors active:text-[var(--brand-ink)]"
               >
                 <Search size={14} aria-hidden />
                 Search &amp; commands

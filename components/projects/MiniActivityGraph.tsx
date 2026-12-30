@@ -114,14 +114,14 @@ export function MiniActivityGraph({ activity }: { activity: ActivityBuckets }) {
           // edge at the start, its right edge at the end, and centers it in
           // between, so it never spills out of the card.
           <div
-            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-[var(--glass-border)] bg-[var(--surface)] px-2 py-1 font-mono text-[10px] text-[var(--ink)] shadow-sm"
+            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-[var(--glass-border)] bg-[var(--surface)] px-2 py-1 font-mono text-xs text-[var(--ink)] shadow-sm"
             style={{
               left: `${hoverPctX}%`,
               top: -34,
               transform: `translateX(-${hoverPctX}%)`,
             }}
           >
-            <span className="font-semibold text-[var(--brand)]">
+            <span className="font-semibold text-[var(--brand-ink)]">
               {counts[hover]}
             </span>{" "}
             commit{counts[hover] === 1 ? "" : "s"} ·{" "}
@@ -163,7 +163,7 @@ export function MiniActivityGraph({ activity }: { activity: ActivityBuckets }) {
           )}
         </svg>
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--ink-faint)]">
+      <div className="mt-1 flex justify-between font-mono text-xs text-[var(--ink-faint)]">
         {ticks.map((t, i) => (
           <span key={i}>{t}</span>
         ))}

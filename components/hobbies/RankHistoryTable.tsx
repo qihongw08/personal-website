@@ -25,7 +25,7 @@ export function RankHistoryTable({
     <div className="mt-4">
       <div
         id={`${rowsId}-label`}
-        className="mb-2 font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]"
+        className="mb-2 font-mono text-xs tracking-[1.5px] text-[var(--ink-faint)]"
       >
         PREVIOUS SEASONS
       </div>
@@ -39,19 +39,19 @@ export function RankHistoryTable({
         >
           <span
             role="columnheader"
-            className="font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]"
+            className="font-mono text-xs tracking-[1.5px] text-[var(--ink-faint)]"
           >
             SEASON
           </span>
           <span
             role="columnheader"
-            className="font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]"
+            className="font-mono text-xs tracking-[1.5px] text-[var(--ink-faint)]"
           >
             TIER
           </span>
           <span
             role="columnheader"
-            className="text-right font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]"
+            className="text-right font-mono text-xs tracking-[1.5px] text-[var(--ink-faint)]"
           >
             LP
           </span>
@@ -78,7 +78,7 @@ export function RankHistoryTable({
               >
                 <span role="cell" className="justify-self-start">
                   <span
-                    className="rounded px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)]"
+                    className="rounded px-1.5 py-0.5 font-mono text-xs font-medium text-[var(--ink-muted)]"
                     style={{ background: "rgba(26,26,46,0.08)" }}
                   >
                     {h.season}
@@ -86,16 +86,16 @@ export function RankHistoryTable({
                 </span>
                 <div role="cell" className="flex items-center gap-2">
                   <TierEmblem color={color} size={18} />
-                  <span className="text-[12px] text-[var(--ink)]">{h.rank}</span>
+                  <span className="text-[13px] text-[var(--ink)]">{h.rank}</span>
                   {h.queue && (
-                    <span className="ml-1 font-mono text-[10px] text-[var(--ink-faint)]">
+                    <span className="ml-1 font-mono text-xs text-[var(--ink-faint)]">
                       {h.queue}
                     </span>
                   )}
                 </div>
                 <span
                   role="cell"
-                  className="text-right font-mono text-[11px] text-[var(--ink-muted)]"
+                  className="text-right font-mono text-xs text-[var(--ink-muted)]"
                 >
                   {h.lp ?? ""}
                 </span>
@@ -110,7 +110,7 @@ export function RankHistoryTable({
           aria-expanded={expanded}
           aria-controls={rowsId}
           onClick={() => setExpanded((v) => !v)}
-          className="mt-1 flex w-full items-center justify-center gap-1 rounded-md py-1.5 font-mono text-[10px] tracking-[1px] text-[var(--ink-muted)] transition-colors hover:bg-[rgba(0,0,0,0.04)] hover:text-[var(--ink)]"
+          className="mt-1 flex w-full items-center justify-center gap-1 rounded-md py-1.5 font-mono text-xs tracking-[1px] text-[var(--ink-muted)] transition-colors hover:bg-[rgba(0,0,0,0.04)] hover:text-[var(--ink)]"
         >
           {expanded ? (
             <>

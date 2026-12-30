@@ -18,7 +18,7 @@ export function About() {
       <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[220px_1fr] md:gap-[60px]">
         <FadeInWhenVisible y={24} className="flex items-start gap-4 md:block">
           <div
-            className="flex aspect-[3/4] w-28 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--glass-border)] font-mono text-[11px] text-[var(--ink-faint)] sm:w-36 md:w-full"
+            className="flex aspect-[3/4] w-28 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--glass-border)] font-mono text-xs text-[var(--ink-faint)] sm:w-36 md:w-full"
             style={{
               background:
                 "linear-gradient(160deg, rgba(8,145,178,0.08), rgba(124,58,237,0.06))",
@@ -39,18 +39,18 @@ export function About() {
               "[ profile photo ]"
             )}
           </div>
-          <div className="flex min-w-0 flex-col gap-1.5 font-mono text-xs text-[var(--ink-faint)] md:mt-4">
+          <div className="flex min-w-0 flex-col gap-1.5 font-mono text-[13px] text-[var(--ink)] md:mt-4">
             <span className="flex min-w-0 items-center gap-1.5">
               <a
                 href={profile.socials.email.url}
                 aria-label={`Email ${profile.name.en}`}
-                className="shrink-0 transition-colors duration-200 hover:text-[var(--brand)]"
+                className="-m-1.5 shrink-0 p-1.5 transition-colors duration-200 hover:text-[var(--brand-ink)]"
               >
                 <Mail size={12} aria-hidden />
               </a>
               <CopyEmail
                 email={profile.email}
-                className="min-w-0 transition-colors duration-200 hover:text-[var(--brand)]"
+                className="min-w-0 transition-colors duration-200 hover:text-[var(--brand-ink)]"
               >
                 <span className="block truncate">{profile.email}</span>
               </CopyEmail>
@@ -62,9 +62,13 @@ export function About() {
           </div>
         </FadeInWhenVisible>
 
-        <FadeInWhenVisible y={24} delay={0.09}>
+        <FadeInWhenVisible
+          y={24}
+          delay={0.09}
+          className="glass-card rounded-xl p-5 md:p-8"
+        >
           <p
-            className="m-0 max-w-[68ch] text-base leading-[1.9] text-[var(--ink)]"
+            className="m-0 max-w-[68ch] text-[17px] leading-[1.8] text-[var(--ink)]"
             style={{ textWrap: "pretty" }}
           >
             {profile.bio.intro}
@@ -90,7 +94,7 @@ export function About() {
 function SkillChip({ name, icon }: { name: string; icon: string }) {
   return (
     <span
-      className="glass-tile inline-flex items-center gap-1.5 rounded-full py-1 pl-2 pr-2.5 text-[12px] font-medium text-[var(--ink)]"
+      className="glass-tile inline-flex items-center gap-1.5 rounded-full py-1 pl-2 pr-2.5 text-[13px] font-medium text-[var(--ink)]"
     >
       <SkillIcon slug={icon} />
       {name}

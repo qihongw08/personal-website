@@ -63,7 +63,7 @@ export function CopyEmail({
           <span
             aria-hidden
             className={cn(
-              "col-start-1 row-start-1 text-[var(--brand)] transition-opacity duration-200",
+              "col-start-1 row-start-1 text-[var(--brand-ink)] transition-opacity duration-200",
               !copied && "opacity-0",
             )}
           >

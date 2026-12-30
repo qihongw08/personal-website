@@ -9,9 +9,9 @@ export type ProjectSource =
 export type ProjectStatus = "Deployed" | "Active" | "Archived";
 
 export const STATUS_COLORS: Record<ProjectStatus, string> = {
-  Deployed: "#16a34a", // green
-  Active: "#ca8a04", // amber/yellow
-  Archived: "#6b7280", // grey
+  Deployed: "#166534", // green
+  Active: "#854d0e", // amber/yellow
+  Archived: "#4b5563", // grey
 };
 
 const STATUS_ORDER: Record<ProjectStatus, number> = {

@@ -58,11 +58,13 @@ function initialsOf(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+const TILE_BORDER_COLOR =
+  "var(--graph-tile-border, var(--paper-edge, rgba(26,26,46,0.1)))";
+
 const glassStyle: React.CSSProperties = {
   background:
-    "var(--graph-tile-bg, var(--glass-bg-hover, rgba(248,247,244,0.88)))",
-  border:
-    "1px solid var(--graph-tile-border, var(--glass-border, rgba(255,255,255,0.55)))",
+    "var(--graph-tile-bg, var(--paper, rgba(251,250,247,0.95)))",
+  border: `1px solid ${TILE_BORDER_COLOR}`,
   boxShadow:
     "0 8px 24px rgba(26,26,46,0.08), inset 0 1px 0 rgba(255,255,255,0.55)",
 };
@@ -119,50 +121,67 @@ function Avatar({
           }}
         />
       ) : (
-        <span>{initialsOf(name)}</span>
+        <span aria-hidden>{initialsOf(name)}</span>
       )}
     </div>
   );
 }
 
+const ARROW_DELTAS: Record<string, Vec> = {
+  ArrowUp: { x: 0, y: -24 },
+  ArrowDown: { x: 0, y: 24 },
+  ArrowLeft: { x: -24, y: 0 },
+  ArrowRight: { x: 24, y: 0 },
+};
+
 function GripHandle({
   id,
+  name,
+  onNudge,
   onNodePointerDown,
 }: {
   id: string;
+  name: string;
+  onNudge: (id: string, delta: Vec) => void;
   onNodePointerDown: (e: React.PointerEvent<HTMLElement>, id: string) => void;
 }) {
   return (
     <button
       type="button"
-      aria-label="Drag to reposition"
+      aria-label={`Move ${name}: drag, or use the arrow keys`}
+      onKeyDown={(e) => {
+        const delta = ARROW_DELTAS[e.key];
+        if (!delta) return;
+        e.preventDefault();
+        onNudge(id, delta);
+      }}
       onPointerDown={(e) => onNodePointerDown(e, id)}
       onClick={(e) => e.preventDefault()}
       onMouseEnter={(e) => {
         e.currentTarget.style.opacity = "1";
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.opacity = "0.4";
+        e.currentTarget.style.opacity = "0.75";
       }}
       style={{
         margin: 0,
-        padding: 0,
         border: 0,
         background: "transparent",
-        outline: 0,
         font: "inherit",
         position: "absolute",
-        top: 6,
-        right: 6,
-        width: 26,
-        height: 26,
+        // The graph is drawn at about half scale, so this lands near 24px.
+        top: 0,
+        right: 0,
+        width: 54,
+        height: 54,
+        padding: "9px 12px",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
+        alignItems: "flex-start",
+        justifyContent: "flex-end",
         borderRadius: 8,
         cursor: "grab",
         color: "var(--ink-faint, rgba(26,26,46,0.5))",
-        opacity: 0.4,
+        opacity: 0.75,
         transition: "opacity 0.15s ease",
         touchAction: "none",
       }}
@@ -192,6 +211,7 @@ function FriendTile<T extends string>({
   isNarrow,
   onHover,
   onNodePointerDown,
+  onNudge,
   onSuppressClick,
 }: {
   node: FriendGraphNode<T>;
@@ -200,6 +220,7 @@ function FriendTile<T extends string>({
   isNarrow: boolean;
   onHover: (id: string | null) => void;
   onNodePointerDown: (e: React.PointerEvent<HTMLElement>, id: string) => void;
+  onNudge: (id: string, delta: Vec) => void;
   onSuppressClick: (id: string) => boolean;
 }) {
   const { friend, position, width, height, color } = node;
@@ -235,7 +256,7 @@ function FriendTile<T extends string>({
     boxShadow: hovered
       ? `0 10px 28px ${accent}33, inset 0 1px 0 rgba(255,255,255,0.55)`
       : glassStyle.boxShadow,
-    borderColor: hovered ? `${accent}66` : (glassStyle.border as string),
+    borderColor: hovered ? `${accent}66` : TILE_BORDER_COLOR,
     cursor: friend.link ? "pointer" : undefined,
   };
 
@@ -246,7 +267,7 @@ function FriendTile<T extends string>({
     margin: 0,
     border: 0,
     background: "transparent",
-    outline: 0,
+    borderRadius: "inherit",
     font: "inherit",
     color: "inherit",
     textDecoration: "none",
@@ -282,7 +303,7 @@ function FriendTile<T extends string>({
       <div
         style={{
           fontFamily: "var(--font-display, var(--font-sans), ui-sans-serif)",
-          fontSize: 12,
+          fontSize: 15,
           fontWeight: 600,
           color: "var(--ink, #1a1a2e)",
           textAlign: "center",
@@ -299,10 +320,9 @@ function FriendTile<T extends string>({
               key={i}
               style={{
                 fontFamily: "var(--font-mono, ui-monospace), monospace",
-                fontSize: 9,
-                letterSpacing: "0.8px",
-                color: "var(--ink-faint, rgba(26,26,46,0.52))",
-                textTransform: "uppercase",
+                fontSize: 12,
+                letterSpacing: "0",
+                color: "var(--ink-muted, rgba(26,26,46,0.88))",
                 textAlign: "center",
                 lineHeight: 1.3,
                 width: "100%",
@@ -331,7 +351,6 @@ function FriendTile<T extends string>({
             target="_blank"
             rel="noopener noreferrer"
             draggable={false}
-            aria-label={ariaLabel}
             onClick={(e) => {
               if (onSuppressClick(friend.id)) e.preventDefault();
             }}
@@ -345,7 +364,12 @@ function FriendTile<T extends string>({
           </div>
         )}
         {!isNarrow ? (
-          <GripHandle id={friend.id} onNodePointerDown={onNodePointerDown} />
+          <GripHandle
+            id={friend.id}
+            name={friend.name}
+            onNudge={onNudge}
+            onNodePointerDown={onNodePointerDown}
+          />
         ) : null}
       </div>
     </foreignObject>
@@ -358,6 +382,7 @@ function RootTile<T extends string>({
   engaged,
   isNarrow,
   onNodePointerDown,
+  onNudge,
   onSuppressClick,
 }: {
   node: RootGraphNode;
@@ -365,6 +390,7 @@ function RootTile<T extends string>({
   engaged: boolean;
   isNarrow: boolean;
   onNodePointerDown: (e: React.PointerEvent<HTMLElement>, id: string) => void;
+  onNudge: (id: string, delta: Vec) => void;
   onSuppressClick: (id: string) => boolean;
   _t?: T;
 }) {
@@ -390,7 +416,7 @@ function RootTile<T extends string>({
     margin: 0,
     border: 0,
     background: "transparent",
-    outline: 0,
+    borderRadius: "inherit",
     font: "inherit",
     color: "inherit",
     textDecoration: "none",
@@ -412,7 +438,7 @@ function RootTile<T extends string>({
       <div
         style={{
           fontFamily: "var(--font-display, var(--font-sans), ui-sans-serif)",
-          fontSize: 13,
+          fontSize: 17,
           fontWeight: 700,
           color: "var(--ink, #1a1a2e)",
           textAlign: "center",
@@ -426,8 +452,8 @@ function RootTile<T extends string>({
         <div
           style={{
             fontFamily: "var(--font-mono, ui-monospace), monospace",
-            fontSize: 9,
-            letterSpacing: "1.2px",
+            fontSize: 12,
+            letterSpacing: "0.5px",
             color: accent,
             textTransform: "uppercase",
             textAlign: "center",
@@ -455,7 +481,6 @@ function RootTile<T extends string>({
             target="_blank"
             rel="noopener noreferrer"
             draggable={false}
-            aria-label={root.name}
             onClick={(e) => {
               if (onSuppressClick(id)) e.preventDefault();
             }}
@@ -469,10 +494,37 @@ function RootTile<T extends string>({
           </div>
         )}
         {!isNarrow ? (
-          <GripHandle id={id} onNodePointerDown={onNodePointerDown} />
+          <GripHandle
+            id={id}
+            name={root.name}
+            onNudge={onNudge}
+            onNodePointerDown={onNodePointerDown}
+          />
         ) : null}
       </div>
     </foreignObject>
+  );
+}
+
+function ZoomButton({
+  label,
+  glyph,
+  onClick,
+}: {
+  label: string;
+  glyph: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--paper-edge,rgba(26,26,46,0.1))] bg-[var(--paper,rgba(251,250,247,0.95))] text-lg text-[var(--ink,#1a1a2e)] hover:text-[var(--brand-ink,#0b5a6e)]"
+    >
+      <span aria-hidden>{glyph}</span>
+    </button>
   );
 }
 
@@ -579,7 +631,7 @@ export function FriendGraph<T extends string = string>({
     return m;
   }, [nodes]);
 
-  const rootAccent = "var(--brand, #0891b2)";
+  const rootAccent = "var(--brand-ink, #0b5a6e)";
 
   // Wheel zoom centered on cursor. Only active when the graph is engaged —
   // otherwise wheel events pass through to the page so the user can scroll
@@ -904,6 +956,33 @@ export function FriendGraph<T extends string = string>({
     }
   };
 
+  const nudgeNode = (id: string, delta: Vec) => {
+    const node = nodesById.get(id);
+    if (!node) return;
+    setPositions((prev) => {
+      const from = prev[id] ?? node.position;
+      return { ...prev, [id]: { x: from.x + delta.x, y: from.y + delta.y } };
+    });
+  };
+
+  // Zoom around the middle of the canvas, for people without a wheel or a
+  // pinch gesture.
+  const zoomBy = (factor: number) => {
+    const { x, y, width, height: h } = baseLayout.viewBox;
+    const cx = x + width / 2;
+    const cy = y + h / 2;
+    userZoomedRef.current = true;
+    setView((v) => {
+      const scale = Math.max(MIN_SCALE, v.scale * factor);
+      const k = scale / v.scale;
+      return { tx: cx - (cx - v.tx) * k, ty: cy - (cy - v.ty) * k, scale };
+    });
+  };
+  const resetView = () => {
+    userZoomedRef.current = false;
+    setView({ tx: 0, ty: 0, scale: 1 });
+  };
+
   const consumeClickSuppression = (id: string): boolean => {
     if (suppressClickRef.current.has(id)) {
       suppressClickRef.current.delete(id);
@@ -1065,11 +1144,10 @@ export function FriendGraph<T extends string = string>({
                 key={`blob-label-${blob.tag}`}
                 x={labelX}
                 y={labelY}
-                fontSize={13}
+                fontSize={16}
                 fontFamily="var(--font-mono, ui-monospace), monospace"
                 fill={blob.color}
-                fillOpacity={0.9}
-                textAnchor="middle"
+                                textAnchor="middle"
                 style={{
                   letterSpacing: "1.5px",
                   fontWeight: 700,
@@ -1235,6 +1313,7 @@ export function FriendGraph<T extends string = string>({
                   engaged={engaged}
                   isNarrow={isNarrow}
                   onNodePointerDown={onNodePointerDown}
+                  onNudge={nudgeNode}
                   onSuppressClick={consumeClickSuppression}
                 />
               ) : (
@@ -1246,6 +1325,7 @@ export function FriendGraph<T extends string = string>({
                   isNarrow={isNarrow}
                   onHover={setHoveredId}
                   onNodePointerDown={onNodePointerDown}
+                  onNudge={nudgeNode}
                   onSuppressClick={consumeClickSuppression}
                 />
               ),
@@ -1253,10 +1333,19 @@ export function FriendGraph<T extends string = string>({
           </motion.g>
         </g>
       </svg>
+      <div
+        role="group"
+        aria-label="Graph zoom"
+        className="absolute bottom-3 left-3 flex gap-1.5"
+      >
+        <ZoomButton label="Zoom out" glyph="−" onClick={() => zoomBy(1 / 1.4)} />
+        <ZoomButton label="Zoom in" glyph="+" onClick={() => zoomBy(1.4)} />
+        <ZoomButton label="Reset zoom" glyph="⟲" onClick={resetView} />
+      </div>
       {!engaged ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute right-3 bottom-3 rounded-full border border-[var(--glass-border,rgba(255,255,255,0.55))] bg-[var(--glass-bg,rgba(248,247,244,0.72))] px-3 py-1.5 font-mono text-[10px] tracking-[1.5px] text-[var(--ink-muted,rgba(26,26,46,0.64))] uppercase backdrop-blur-md"
+          className="pointer-events-none absolute right-3 bottom-3 rounded-full border border-[var(--glass-border,rgba(255,255,255,0.55))] bg-[var(--glass-bg,rgba(248,247,244,0.72))] px-3 py-1.5 font-mono text-xs tracking-[1.5px] text-[var(--ink-muted,rgba(26,26,46,0.64))] uppercase backdrop-blur-md"
         >
           Click to interact
         </div>

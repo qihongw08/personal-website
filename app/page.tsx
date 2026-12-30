@@ -74,13 +74,13 @@ export default function Home() {
         </Suspense>
         <Friends />
       </main>
-      <footer className="border-t border-[var(--glass-border)] px-5 py-10 sm:px-6 md:px-10 md:py-[60px]">
+      <footer className="border-t border-[var(--paper-edge)] bg-[var(--paper)] px-5 py-10 sm:px-6 md:px-10 md:py-[60px]">
         <div className="mx-auto flex max-w-[1100px] flex-col items-center gap-5 md:flex-row md:justify-between">
-          <div className="text-[13px] text-[var(--ink-faint)]">
+          <div className="text-[15px] text-[var(--ink-faint)]">
             Built by {profile.name.en} & Claude Opus 4.6
           </div>
           <div className="flex items-center gap-6">
-            <ul className="flex items-center gap-5 font-mono text-[13px]">
+            <ul className="flex items-center gap-5 font-mono text-[15px]">
               {Object.entries(profile.socials).map(([label, social]) => (
                 <li key={label}>
                   {label === "email" ? (
@@ -99,7 +99,7 @@ export default function Home() {
             </ul>
             <a
               href="#home"
-              className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[1.5px] text-[var(--ink-faint)] transition-colors duration-200 hover:text-[var(--brand)]"
+              className="flex items-center gap-1 py-2 font-mono text-xs uppercase tracking-[1.5px] text-[var(--ink-faint)] transition-colors duration-200 hover:text-[var(--brand-ink)]"
             >
               <ArrowUp size={12} aria-hidden />
               Top

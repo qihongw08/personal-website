@@ -33,7 +33,7 @@ Every user-visible string, number, or photo path lives in `content/*.ts`:
 ## Design Tokens
 
 CSS variables in `app/globals.css`:
-- Brand: `--brand` (#0891b2), `--brand-purple` (#7c3aed)
+- Brand: `--brand` (#0891b2, marks and strokes only), `--brand-ink` (#0b5a6e, all accent text and focus rings), `--brand-purple` (#7c3aed)
 - Surface: `--surface`, `--glass-bg`, `--glass-bg-hover`, `--glass-border`, `--glass-border-hover`
 - Ink: `--ink`, `--ink-muted`, `--ink-faint`
 - Fonts: `--font-display` (Space Grotesk), `--font-body` (DM Sans), `--font-mono` (Geist Mono)
@@ -43,9 +43,9 @@ shadcn's own tokens (`--primary`, `--accent`, `--card`, etc.) are kept intact so
 ## Server vs Client
 
 - **Default to Server Components.** `"use client"` only when a component uses state, effects, refs, canvas, or browser-only APIs.
-- Current client components: `Navigation`, `Hero`, `Terminal`, `HanziChar`, `CommandPalette`, `StatusClock` (daypart sync), `Career`, `CommitGraph`, `MiniActivityGraph`, `FriendGraph`, `FriendsClient`, `MediaViewer`, `RankHistoryTable`, `TopPlayedTabs`, `FadeInWhenVisible`, `MotionProvider`, `SectionHeader`, `CardSpotlight`, `CopyEmail`, `BackdropLantern`, `UnregisterServiceWorker`. For media queries in client code use `useMediaQuery` (`lib/use-media-query.ts`), which is hydration-safe.
+- Current client components: `Navigation`, `Hero`, `Terminal`, `HanziChar`, `CommandPalette`, `StatusClock` (daypart sync), `CommitGraph`, `MiniActivityGraph`, `FriendGraph`, `FriendsClient`, `MediaViewer`, `RankHistoryTable`, `TopPlayedTabs`, `FadeInWhenVisible`, `MotionProvider`, `SectionHeader`, `CardSpotlight`, `CopyEmail`, `BackdropLantern`, `UnregisterServiceWorker`. For media queries in client code use `useMediaQuery` (`lib/use-media-query.ts`), which is hydration-safe.
 - `components/friend-graph/` is a standalone, package-ready subfolder — no imports from `content/*` or `lib/*`. It's generic over a string-literal tag union, so callers get compile-time safety on tag keys: `<FriendGraph<"college" | "work">>`. Any domain-specific data stays in `content/friends.ts` and is threaded in via props.
-- `Projects`, `About`, `Hobbies`, `Friends` (the container) are Server Components so GitHub fetches and Spotify markup render without shipping a token or extra JS.
+- `Career`, `Projects`, `About`, `Hobbies`, `Friends` (the container) are Server Components so GitHub fetches and Spotify markup render without shipping a token or extra JS.
 
 ## GitHub Data
 
@@ -67,6 +67,8 @@ All three fail open: they return zeros / synthetic data if `GITHUB_TOKEN` is mis
 ## Animation Rules
 
 - **DOM animation → Framer Motion.** Wrap reveal animations in `FadeInWhenVisible` (in `components/shared/`). Use `motion.*` elements with `whileInView={{...}}` + `viewport={{ once: true }}` for one-shot reveals.
+- **Scroll-linked → CSS scroll timelines**, never `useScroll` or scroll listeners: `.scroll-rise`, `.career-*`, `.hero-recede` in `app/globals.css`. Animate transform/opacity only, and never on a blurred `.glass-card` opacity. Ancestors clip with `overflow-clip`, not `overflow-hidden`, which would capture `view()`.
+- **Every infinite loop** gets the `ambient-motion` class (or reads `useMotionPaused`) so the hero's pause button stills it.
 - **FriendGraph** is three stacked SVGs (blurred tag blobs / looping ripples + edges / interactive tiles), each its own compositor layer, so the loops don't repaint the blur or the tiles. Loops are CSS keyframes scoped in the component and gated on `prefers-reduced-motion: reduce`.
 - **No live `filter`/`backdrop-filter` on large or nested surfaces.** Glass blur lives only on `.glass-card`; bake static effects into images instead (see `scripts/bake-background.py`).
 - **CSS keyframes** are fine for simple, always-on effects (floating orbs in Hero, pulsing LIVE indicator).

@@ -296,7 +296,7 @@ export function CommandPalette() {
                 spellCheck={false}
                 className="h-12 min-w-0 flex-1 bg-transparent text-[16px] text-[var(--ink)] outline-none placeholder:text-[var(--ink-faint)] md:text-[15px]"
               />
-              <kbd className="hidden shrink-0 rounded border border-[rgba(26,26,46,0.12)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-faint)] sm:block">
+              <kbd className="hidden shrink-0 rounded border border-[rgba(26,26,46,0.12)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-faint)] sm:block">
                 esc
               </kbd>
             </div>
@@ -308,7 +308,7 @@ export function CommandPalette() {
               className="max-h-[52vh] overflow-y-auto p-2"
             >
               {groups.length === 0 && (
-                <div className="px-3 py-8 text-center font-mono text-[11px] text-[var(--ink-faint)]">
+                <div className="px-3 py-8 text-center font-mono text-xs text-[var(--ink-faint)]">
                   nothing matches “{query}”
                 </div>
               )}
@@ -316,7 +316,7 @@ export function CommandPalette() {
                 <div key={group} role="group" aria-label={group}>
                   <div
                     aria-hidden
-                    className="px-3 pt-3 pb-1.5 font-mono text-[10px] uppercase tracking-[1.5px] text-[var(--ink-faint)]"
+                    className="px-3 pt-3 pb-1.5 font-mono text-xs uppercase tracking-[1.5px] text-[var(--ink-faint)]"
                   >
                     {group}
                   </div>
@@ -341,16 +341,16 @@ export function CommandPalette() {
                         <Icon
                           size={15}
                           aria-hidden
-                          className={isActive ? "text-[var(--brand)]" : "text-[var(--ink-faint)]"}
+                          className={isActive ? "text-[var(--brand-ink)]" : "text-[var(--ink-faint)]"}
                         />
                         <span className="min-w-0 flex-1 truncate">
                           {copied === item.id ? "Copied" : item.label}
                         </span>
                         {(item.hint || isCurrentTheme) && (
                           <span
-                            className={`shrink-0 truncate text-[11px] ${
+                            className={`shrink-0 truncate text-xs ${
                               item.group === "Chapters"
-                                ? "font-cjk text-[13px] text-[var(--ink-faint)]"
+                                ? "font-cjk text-[15px] text-[var(--ink-faint)]"
                                 : "font-mono text-[var(--ink-faint)]"
                             }`}
                           >
@@ -366,7 +366,7 @@ export function CommandPalette() {
 
             <div
               aria-hidden
-              className="flex items-center gap-4 border-t border-[rgba(26,26,46,0.08)] px-4 py-2 font-mono text-[10px] text-[var(--ink-faint)]"
+              className="flex items-center gap-4 border-t border-[rgba(26,26,46,0.08)] px-4 py-2 font-mono text-xs text-[var(--ink-faint)]"
             >
               <span>↑↓ move</span>
               <span>↵ open</span>

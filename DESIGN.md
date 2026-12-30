@@ -21,15 +21,16 @@ All colors are defined as CSS custom properties in `app/globals.css`. Use token 
 ### Brand
 | Token | Value | Role |
 |---|---|---|
-| `--brand` | `#0891b2` (cyan-600) | Primary accent: links, active states, highlights, graph strokes |
+| `--brand` | `#0891b2` (cyan-600) | Marks only: brush strokes, bullets, cursors, graph lines. 3.4:1 on cream, so never text |
+| `--brand-ink` | `#0b5a6e` | Accent text (links, roles, active nav), hover text, focus rings |
 | `--brand-purple` | `#7c3aed` (violet-600) | Secondary accent for radial gradients, hobby category (EDM), graph edges |
 
 ### Surface
 | Token | Value | Role |
 |---|---|---|
 | `--surface` | `#f8f7f4` | Page background (warm cream) |
-| `--glass-bg` | `rgba(248,247,244,0.48)` | Card fill (liquid-glass, cream tint) |
-| `--glass-bg-hover` | `rgba(248,247,244,0.62)` | Card hover fill |
+| `--glass-bg` | `rgba(248,247,244,0.8)` | Card fill (liquid-glass, cream tint) |
+| `--glass-bg-hover` | `rgba(248,247,244,0.88)` | Card hover fill |
 | `--glass-sheen` | 135° white gradient, 0.42 → 0.08 → 0.18 | Specular sheen layered over `--glass-bg` |
 | `--glass-blur` | `blur(18px) saturate(1.7)` | Backdrop filter for `.glass-card` |
 | `--glass-border` | `rgba(255,255,255,0.6)` | Inner-highlight rim — bright, reads as glass edge |
@@ -38,20 +39,22 @@ All colors are defined as CSS custom properties in `app/globals.css`. Use token 
 | `--glass-shadow` | `0 8px 32px rgba(26,26,46,0.08), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(255,255,255,0.25)` | Outer depth + top/bottom specular rims |
 | `--glass-tile-shadow` | small drop + bright top/left/bottom inset rims | Depth for `.glass-tile` |
 
+| `--paper` / `--paper-edge` | `rgba(251,250,247,0.95)` / `rgba(26,26,46,0.1)` | Near-opaque surface with no blur (`.paper-card`, footer, graph tiles) |
+
 ### Ink (text)
 | Token | Value | Role |
 |---|---|---|
 | `--ink` | `#1a1a2e` | Primary text: headings, emphasized body |
-| `--ink-muted` | `rgba(26,26,46,0.72)` | Secondary text: body prose, descriptions |
-| `--ink-faint` | `rgba(26,26,46,0.66)` | Tertiary text: captions, meta, placeholders (tuned to meet WCAG AA 4.5:1 on both the cream surface and glass cards) |
+| `--ink-muted` | `rgba(26,26,46,0.88)` | Secondary text: body prose, descriptions |
+| `--ink-faint` | `rgba(26,26,46,0.78)` | Tertiary text: captions, meta, placeholders (meets WCAG AA on cards in every daypart; text directly on the painting uses `--ink`) |
 
 ### Status Palette
 Used for project cards and state pills. Defined in `content/projects.ts`:
 | Status | Color |
 |---|---|
-| Deployed | `#16a34a` (green-600) |
-| Active | `#ca8a04` (amber-600) |
-| Archived | `#6b7280` (gray-500) |
+| Deployed | `#166534` (green-800) |
+| Active | `#854d0e` (yellow-800) |
+| Archived | `#4b5563` (gray-600) |
 
 ### shadcn Token Mapping
 shadcn primitives read `--primary`, `--accent`, `--card`, etc. These are **aliased** to our tokens in `globals.css`:
@@ -82,14 +85,15 @@ Headings use `clamp()` for fluid scaling.
 | Hero terminal name | `clamp(24px, 4vw, 36px)` | 700 | normal |
 | Section header | `clamp(32px, 5vw, 48px)` | 700 | normal |
 | Project name | `20px` | 700 | normal |
-| Company / timeline role | `18px` | 700 | normal |
-| Body prose | `16px` | 400 | normal |
-| Description / secondary | `13px` | 400 | normal |
-| Caption | `12px` | 400 | normal |
-| Meta (mono) | `10px` | 500 | `1–2px` letter-spacing, UPPERCASE |
-| Pill / tag (mono) | `10px` | 500 | `1px` letter-spacing |
+| Company | `20–22px` | 700 | normal |
+| Career role, description | `16px` | 400–500 | normal |
+| Bio | `17px` | 400 | normal |
+| Description / secondary | `15px` | 400 | normal |
+| Caption | `13px` | 400 | normal |
+| Meta (mono) | `12px` | 500 | `1–2px` letter-spacing, UPPERCASE |
+| Pill / tag (mono) | `12px` | 500 | `1px` letter-spacing |
 
-`10px` is the floor for page text, mono labels included. The only exceptions are badges drawn over imagery (the `01` rank on album art) and the Friend Graph's in-canvas headline, which scales with zoom.
+`12px` is the floor for page text, mono labels included. Friend Graph text scales with its zoom; the zoom buttons bring it to a readable size.
 
 ### Line Height
 - Prose: `1.7`
@@ -148,7 +152,17 @@ Use for all DOM motion:
 - Scroll reveals: `<FadeInWhenVisible>` wrapper (already in `components/shared/`)
 - Hover transforms on interactive cards
 - `AnimatePresence` for mount/unmount
-- Scroll-linked state (Career timeline uses `useScroll` + manual calculations)
+
+### Scroll-linked (CSS scroll timelines)
+Scroll-linked motion is CSS only (`animation-timeline`), on `transform` and `opacity`, so the compositor runs it with no JS per frame. It sits inside `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`; the unanimated styles are the finished state.
+- **Career:** cards unfurl over their first 220px of entry, the brush spine is uncovered in place (a mask and its content slide in opposite directions, so nothing stretches), and an ink dot stamps each ring as the brush tip, 65% down the viewport, arrives.
+- **Projects:** `.scroll-rise`, with a larger `--rise` on the right column.
+- **Hero:** `.hero-recede` lets the terminal sink back as the page leaves it.
+
+Rules: animate moving cards on `--paper`, not glass (re-blurring the panning backdrop every frame is what made the old career cards stutter). Fading a glass card also switches its blur off until it reaches opacity 1, so `.scroll-rise` is transform-only. Don't put `overflow: hidden` on an ancestor; it captures `view()`, so use `overflow: clip`. When an element's own transform would feed back into its progress, read a named timeline on a still parent (`--career-entry`).
+
+### Pausing
+The hero terminal's pause button (`lib/motion-pause.ts`) stills every loop on the page (WCAG 2.2.2). Give each new infinite animation the `ambient-motion` class.
 
 ### SVG + CSS loops
 `FriendGraph` is SVG, not canvas. Its looping effects (root ripples, flowing dashed edges) are CSS keyframes on a separate SVG layer from the blurred tag blobs and the tiles, so a loop only repaints its own layer. Animate with `transform` / `opacity` / `stroke-dashoffset`, never geometry attributes like `r`.
@@ -184,12 +198,12 @@ Don't animate `x` / `y` / `scale` with Framer on an element that is itself a `.g
 ### Glass Card (Liquid Glass)
 The universal container. Use the `.glass-card` utility class (declared in `app/globals.css`) on any element that should read as a card.
 ```
-background: var(--glass-sheen), var(--glass-bg)  // specular sheen over ~48% cream
+background: var(--glass-sheen), var(--glass-bg)  // specular sheen over 80% cream
 border: 1px solid var(--glass-border)            // bright white highlight rim
 backdrop-filter: var(--glass-blur)               // blur(18px) saturate(1.7)
 box-shadow: var(--glass-shadow)                  // outer depth + top/bottom rims
 transition: 300ms on bg / border / shadow
-hover: border → cyan-tinted, bg → ~62%
+hover: border → cyan-tinted, bg → 88%
 ```
 The backdrop blur is what makes text behind the card frost out — visually separating content from the guóhuà backdrop. Always compose with Tailwind classes for layout (`rounded-xl`, `p-6`, `flex`, etc.); never restate the fill/border/blur inline.
 
@@ -198,7 +212,7 @@ Also available: `<GlassCard>` React component in `components/shared/` which appl
 Write only the unprefixed `backdrop-filter`. Lightning CSS adds `-webkit-` itself, and a hand-written prefixed line makes it drop the unprefixed one, which turns the blur off in Chrome.
 
 ### Card Lift (hover)
-Add `.glass-lift` next to `.glass-card` on **stand-alone content cards**: project cards, career cards, and the League / Hiking / EDM / Badminton hobby cards. On hover the card rises 4px with a deeper shadow and a faint cyan glow, on top of the usual cyan border and brighter fill.
+Add `.glass-lift` next to `.glass-card` on **stand-alone content cards**: project cards and the League / Hiking / EDM / Badminton hobby cards. On hover the card rises 4px with a deeper shadow and a faint cyan glow, on top of the usual cyan border and brighter fill.
 - Not on section-wide containers (hero terminal, Friends graph, Top Played, the Hackathons strip, the commit graph); their contents have their own hover.
 - Only for real pointers (`hover: hover` and `pointer: fine`). No lift under reduced motion.
 - Don't add `whileHover` transforms from Framer Motion on glass cards; use this class so every card moves the same way.
@@ -215,7 +229,7 @@ Tiles have **no** backdrop-filter. The parent card's backdrop-filter makes it a 
 
 ### Meta Pill (tag / status / category)
 ```
-font: mono 10px
+font: mono 12px
 letter-spacing: 1px
 text-transform: uppercase
 padding: 3px 8px
@@ -226,7 +240,7 @@ background: rgba(0,0,0,0.03)
 Status pills color the text + dot using status palette. Tag pills use `--ink-muted`.
 
 ### Button
-Prefer `shadcn/ui` `<Button>` with `variant="outline"` or `variant="ghost"` for secondary actions. For the hero-style dashed-underline link, use `<DashedLink>` (`components/shared/`): `--brand` text over a `1px dashed rgba(8,145,178,0.3)` underline that turns solid `--brand` on hover. Off-site URLs open in a new tab; `mailto:` and in-page links don't. Used in the terminal and the footer.
+Prefer `shadcn/ui` `<Button>` with `variant="outline"` or `variant="ghost"` for secondary actions. For the hero-style dashed-underline link, use `<DashedLink>` (`components/shared/`): `--brand-ink` text over a dashed underline that turns solid on hover. Off-site URLs open in a new tab; `mailto:` and in-page links don't. Used in the terminal and the footer.
 
 ### Images
 - Every raster image goes through the Next optimizer. Use `next/image` with its real rendered size, or `sizes` when the size varies. The profile photo source is a 4284×5712, 5 MB phone shot; served raw, it took 27 s on a slow phone connection.
@@ -254,7 +268,7 @@ Portal to `body`, `role="dialog"` + `aria-modal`. It fades in while the card ris
 The credit line, the social links as `<DashedLink>`s (the same `github/ linkedin/ email/` set as the terminal), and a mono `↑ Top` link. It is a row on md+ and stacks centered on mobile.
 
 ### App Store badge
-Project cards with an `appStoreUrl` show a compact "Download on the App Store" badge in place of the Live button. It matches the card's other icon buttons: `h-8 rounded-lg`, `--glass-border` border, `rgba(0,0,0,0.03)` background, `--ink` text (`--ink-muted` for the small "Download on the" line), and on hover `--glass-border-hover` + `--brand` text. Apple mark + two-line label.
+Project cards with an `appStoreUrl` show a compact "App Store" badge in place of the Live button. It matches the card's other icon buttons: `h-8 rounded-lg`, `--glass-border` border, `rgba(0,0,0,0.03)` background, `--ink` text, and on hover `--glass-border-hover` + `--brand` text. Apple mark + label.
 
 ### Section Header (chapters)
 Each section is a chapter (`content/chapters.ts`). `<SectionHeader chapter="…" />` renders:
@@ -262,8 +276,11 @@ Each section is a chapter (`content/chapters.ts`). `<SectionHeader chapter="…"
 - **Brush stroke:** a tapered SVG stroke (72×10, `--brand` fading right) paints left to right under the title (`.brush-stroke`, a clip-path transition). Cyan only; purple clashes with the jade backdrop.
 Defined as `<SectionHeader>` in `components/shared/`.
 
-### Card spotlight + focus dimming
-Fine pointers only. `CardSpotlight` (one page-wide listener) writes `--spot-x/--spot-y` on the hovered `.glass-lift` card, and its `::before` paints a soft cyan light between the glass and the content. Inside any `[data-dim-group]`, hovering a `[data-dim-item]` dims its siblings to 55%. Groups: project grid, career timeline, hobby grid.
+### Career timeline
+An ordered list: a year and period that stick beside their card on lg+ (above it below lg), a brush spine with a ring per entry, and one `.paper-card` per role. The status pill shows only for Active and Incoming roles, since a past date already says the rest.
+
+### Card spotlight
+Fine pointers only. `CardSpotlight` (one page-wide listener) writes `--spot-x/--spot-y` on the hovered `.glass-lift` card, and its `::before` paints a soft cyan light between the glass and the content. Siblings are never dimmed on hover: it dropped their text below AA.
 
 ### Terminal name loop
 The hero terminal is display-only: it boots, then rests on an idle `❯` prompt. Its Chinese line types 你好，我是, then writes 吴其鸿 stroke by stroke (`HanziChar`; Hanzi Writer loads on first use, and the stroke data lives in `public/hanzi` with the Arphic license). The greeting's characters come from the same stroke data, shown whole as they're typed (`animate={false}`), so the line is one brush hand rather than system type beside calligraphy; its punctuation is regular weight. The loop pauses off-screen and in hidden tabs.
@@ -301,13 +318,13 @@ The site renders on a **continuous ink-wash (guóhuà) backdrop**, not on a soli
 
 ### Composition (back → front)
 1. **Painting** — `<picture>` built with `getImageProps` (phone strip under `(max-width: 767px) and (orientation: portrait)`, the wide painting otherwise), `object-cover`; the fade is pre-baked into the files
-2. **Wash + vignette** — one overlay `div` with two backgrounds: a vertical cream gradient `rgba(248,247,244,0.55 → 0.35 → 0.55)` for legibility, and a radial gradient biasing the cream toward the viewport edges so section headers and the footer read cleanly
+2. **Wash + vignette** — one overlay `div` with two backgrounds: a vertical cream gradient `rgba(248,247,244,0.6 → 0.5 → 0.65)` for legibility, and a radial gradient biasing the cream toward the viewport edges so section headers and the footer read cleanly
 
 Opacity + overlay are tuned so the painting reads as atmosphere, not a photograph.
 
 ### Rules
 - **Don't add** decorative fixed-position elements (gradients, orbs) to individual sections without coordinating with this layer.
-- **Don't raise** card opacity below ~0.85 on surfaces where the background would peek through and hurt legibility (e.g., Career timeline cards use `rgba(248,247,244,0.9)` + backdrop-blur).
+- **Don't raise** card opacity below ~0.85 on surfaces where the background would peek through and hurt legibility (Career cards use `--paper`).
 - **Replacing or restyling** the backdrop means editing `GuohuaBackground.tsx` only. It's the single source of truth for the artwork.
 - **Hanging-scroll pan:** the painting layer (`.hanging-scroll`) is taller than the viewport by `--pan` (25lvh; 15lvh on portrait phones, so the strip is never stretched much) and rises by that distance across the page's scroll range. The view travels down the painting like a hanging scroll: sky and birds behind the hero, peaks mid-page, the lake at the footer. It's a CSS scroll timeline, compositor-only, inside `@supports` and `prefers-reduced-motion: no-preference`; without either, the backdrop is still at the top.
 - **Lantern:** on fine pointers, `BackdropLantern` is a soft 520 px circle around the cursor showing the painting under a thinner wash. The circle and its inner copy move in opposite directions by transform only. It's off under reduced motion.
@@ -325,9 +342,9 @@ Measure with `scripts/perf/measure.mjs` (an ego-browser script; usage at its top
 
 ## Accessibility
 
-- All text must meet WCAG AA against `--surface` and glass-card surfaces. `--ink-faint` (0.66 alpha) is the floor — it clears 4.5:1 on both the cream surface and glass over the guóhuà backdrop. Do not drop text opacity below it; use lighter weights or smaller size if you need more visual recession.
+- All text must meet WCAG AA against `--surface` and glass-card surfaces. `--ink-faint` (0.78 alpha) is the floor on cards, and text on the bare painting uses `--ink`. Check night as well as day: its tint darkens the painting. Do not drop text opacity below it; use lighter weights or smaller size if you need more visual recession.
 - Looping animations in `FriendGraph` must respect `prefers-reduced-motion: reduce`.
-- Focus rings: one global `:focus-visible` style in `globals.css`, a `2px solid var(--brand)` outline at `2px` offset that follows border radius. Never `outline: none` without a replacement.
+- Focus rings: one global `:focus-visible` style in `globals.css`, a `2px solid var(--brand-ink)` outline at `2px` offset that follows border radius. Never `outline: none` without a replacement.
 - A "Skip to content" link is the first tab stop, and it targets `<main id="main">`.
 - The page has one `<h1>`, the name, which is visually hidden inside the terminal. Screen readers get the finished terminal text once; the typed characters are `aria-hidden`.
 - Tabs follow the WAI-ARIA pattern: one tab stop, ←/→/Home/End to move, plus `aria-controls` and a `tabpanel`.
@@ -359,7 +376,7 @@ Reusable, package-ready component at `components/friend-graph/`. Generic over a 
 **Visual**
 - Cluster frame: dashed `6 5` stroke, 16px corner radius, tag-tinted at `55` alpha (fill at `0a`).
 - Cluster label: uppercase tag label(s) joined by ` · ` in Geist Mono, 11px, 1.5px tracking, tag color.
-- Friend tile: 120×140, glass-card surface, rounded 14px, 52px avatar + name (Space Grotesk 12/600) + optional headline (Geist Mono 9/600, uppercase).
+- Friend tile: 136×140, `--paper` surface, rounded 14px, 52px avatar + name (Space Grotesk 15/600) + optional headline (Geist Mono 12). Tiles never overlap in the initial layout.
 - Root tile: 160×180, 72px avatar, double-layer shadow with brand-cyan glow.
 - Avatars without a photo, or whose photo fails to load, show tag-tinted initials. Never a broken-image glyph.
 - Photo source order (resolved in `lib/linkedin.ts`): the scrape's permanent Blob copy (`linkedin-profile/photos/`), then LinkedIn's signed URL while it's unexpired, then `friendPhotoOverrides`. The root falls back to the site's own profile photo.
@@ -374,6 +391,7 @@ Reusable, package-ready component at `components/friend-graph/`. Generic over a 
 **Interaction**
 - Scroll-wheel zoom (0.3×–3×) centered on the cursor; cancels page scroll while over the SVG.
 - Click-and-drag anywhere on empty canvas to pan. Pointer capture keeps the gesture alive outside the SVG bounds. Interactive targets (buttons, links) opt out of pan so clicks still work.
+- Zoom in / out / reset buttons do the same without a wheel or pinch. Each grip moves its tile with the arrow keys as well as by dragging.
 - Cursor toggles between `grab` and `grabbing`; `touch-action: none` enables smooth trackpad pan on touch devices.
 
 **Portability**

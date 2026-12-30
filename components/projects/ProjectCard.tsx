@@ -14,7 +14,6 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
 
   return (
     <div
-      data-dim-item
       className="glass-card glass-lift flex h-full flex-col rounded-xl p-5 md:p-6"
     >
       <div className="flex items-start justify-between gap-3">
@@ -28,7 +27,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
               style={{ background: statusColor }}
             />
             <span
-              className="font-mono text-[10px] uppercase tracking-[1px]"
+              className="font-mono text-xs uppercase tracking-[1px]"
               style={{ color: statusColor }}
             >
               {project.status}
@@ -42,14 +41,11 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
               target="_blank"
               rel="noopener noreferrer"
               title={`Download ${project.name} on the App Store`}
-              className="glass-tile flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[var(--ink)] hover:text-[var(--brand)]"
-              aria-label={`Download ${project.name} on the App Store`}
+              className="glass-tile flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[var(--ink)] hover:text-[var(--brand-ink)]"
+              aria-label={`${project.name} on the App Store`}
             >
               <AppleMark size={14} />
-              <span className="flex flex-col leading-none">
-                <span className="text-[7px] tracking-[0.2px] text-[var(--ink-muted)]">Download on the</span>
-                <span className="text-[12px] font-semibold tracking-[-0.2px]">App Store</span>
-              </span>
+              <span className="text-[13px] font-semibold tracking-[-0.2px]">App Store</span>
             </a>
           )}
           {project.liveUrl && (
@@ -58,7 +54,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
               target="_blank"
               rel="noopener noreferrer"
               title={`Visit ${project.name} live`}
-              className="glass-tile flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium text-[var(--brand)]"
+              className="glass-tile flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--brand-ink)]"
               aria-label={`Visit ${project.name} live site`}
             >
               <Globe size={12} />
@@ -70,7 +66,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
             target="_blank"
             rel="noopener noreferrer"
             title={`Open ${project.name} on GitHub`}
-            className="glass-tile flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ink-muted)] hover:text-[var(--brand)]"
+            className="glass-tile flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ink-muted)] hover:text-[var(--brand-ink)]"
             aria-label={`Open ${project.name} on GitHub`}
           >
             <GithubMark size={14} />
@@ -80,7 +76,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
 
       <MiniActivityGraph activity={stats.activity} />
 
-      <p className="my-3.5 flex-1 text-[13px] leading-[1.7] text-[var(--ink-muted)]">
+      <p className="my-3.5 flex-1 text-[15px] leading-[1.7] text-[var(--ink-muted)]">
         {project.description}
       </p>
 
@@ -89,7 +85,7 @@ export function ProjectCard({ project, stats, linkUrl }: ProjectCardProps) {
           {project.tags.map((t) => (
             <span
               key={t}
-              className="rounded border border-[var(--glass-border)] font-mono text-[10px] text-[var(--ink-muted)]"
+              className="rounded border border-[var(--glass-border)] font-mono text-xs text-[var(--ink-muted)]"
               style={{ padding: "3px 8px", background: "rgba(0,0,0,0.03)" }}
             >
               {t}
@@ -137,7 +133,7 @@ function AppleMark({ size }: { size: number }) {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <div className="mb-0.5 font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]">
+      <div className="mb-0.5 font-mono text-xs tracking-[1.5px] text-[var(--ink-faint)]">
         {label}
       </div>
       <div className="font-display text-base font-bold text-[var(--ink)]">
