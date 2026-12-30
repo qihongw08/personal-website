@@ -67,7 +67,7 @@ All three fail open: they return zeros / synthetic data if `GITHUB_TOKEN` is mis
 ## Animation Rules
 
 - **DOM animation → Framer Motion.** Wrap reveal animations in `FadeInWhenVisible` (in `components/shared/`). Use `motion.*` elements with `whileInView={{...}}` + `viewport={{ once: true }}` for one-shot reveals.
-- **Scroll-linked → CSS scroll timelines**, never `useScroll` or scroll listeners: `.scroll-rise`, `.career-*`, `.hero-recede` in `app/globals.css`. Animate transform/opacity only, and never on a blurred `.glass-card` opacity. Ancestors clip with `overflow-clip`, not `overflow-hidden`, which would capture `view()`.
+- **Scroll-linked → CSS scroll timelines**, never `useScroll` or scroll listeners: `.scroll-rise`, `.career-*`, `.hero-recede` in `app/globals.css`. Animate transform/opacity only, and use `.glass-clear` on glass that moves with the scroll (no live blur). Ancestors clip with `overflow-clip`, not `overflow-hidden`, which would capture `view()`.
 - **Every infinite loop** gets the `ambient-motion` class (or reads `useMotionPaused`) so the hero's pause button stills it.
 - **FriendGraph** is three stacked SVGs (blurred tag blobs / looping ripples + edges / interactive tiles), each its own compositor layer, so the loops don't repaint the blur or the tiles. Loops are CSS keyframes scoped in the component and gated on `prefers-reduced-motion: reduce`.
 - **No live `filter`/`backdrop-filter` on large or nested surfaces.** Glass blur lives only on `.glass-card`; bake static effects into images instead (see `scripts/bake-background.py`).

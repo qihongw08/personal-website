@@ -29,17 +29,18 @@ All colors are defined as CSS custom properties in `app/globals.css`. Use token 
 | Token | Value | Role |
 |---|---|---|
 | `--surface` | `#f8f7f4` | Page background (warm cream) |
-| `--glass-bg` | `rgba(248,247,244,0.8)` | Card fill (liquid-glass, cream tint) |
-| `--glass-bg-hover` | `rgba(248,247,244,0.88)` | Card hover fill |
+| `--glass-bg` | `rgba(248,247,244,0.58)` | Card fill (liquid-glass, cream tint) |
+| `--glass-bg-hover` | `rgba(248,247,244,0.7)` | Card hover fill |
 | `--glass-sheen` | 135° white gradient, 0.42 → 0.08 → 0.18 | Specular sheen layered over `--glass-bg` |
 | `--glass-blur` | `blur(18px) saturate(1.7)` | Backdrop filter for `.glass-card` |
 | `--glass-border` | `rgba(255,255,255,0.6)` | Inner-highlight rim — bright, reads as glass edge |
 | `--glass-border-hover` | `rgba(8,145,178,0.35)` | Card borders on hover — cyan tint |
 | `--glass-highlight` | `rgba(255,255,255,0.75)` | Inset top-edge highlight in `box-shadow` |
-| `--glass-shadow` | `0 8px 32px rgba(26,26,46,0.08), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(255,255,255,0.25)` | Outer depth + top/bottom specular rims |
+| `--glass-shadow` | `0 12px 36px rgba(26,26,46,0.12), 0 2px 6px rgba(26,26,46,0.05), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(255,255,255,0.25)` | Outer depth + top/bottom specular rims |
 | `--glass-tile-shadow` | small drop + bright top/left/bottom inset rims | Depth for `.glass-tile` |
 
-| `--paper` / `--paper-edge` | `rgba(251,250,247,0.95)` / `rgba(26,26,46,0.1)` | Near-opaque surface with no blur (`.paper-card`, footer, graph tiles) |
+| `--glass-clear-bg` / `-hover` | `rgba(248,247,244,0.66)` / `0.76` | Fill for `.glass-clear`, glass with no live blur |
+| `--paper` / `--paper-edge` | `rgba(251,250,247,0.95)` / `rgba(26,26,46,0.1)` | Near-opaque surface with no blur (footer, graph tiles) |
 
 ### Ink (text)
 | Token | Value | Role |
@@ -155,11 +156,11 @@ Use for all DOM motion:
 
 ### Scroll-linked (CSS scroll timelines)
 Scroll-linked motion is CSS only (`animation-timeline`), on `transform` and `opacity`, so the compositor runs it with no JS per frame. It sits inside `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`; the unanimated styles are the finished state.
-- **Career:** cards unfurl over their first 220px of entry, the brush spine is uncovered in place (a mask and its content slide in opposite directions, so nothing stretches), and an ink dot stamps each ring as the brush tip, 65% down the viewport, arrives.
+- **Career:** cards rise and grow over their first 220px of entry, the brush spine is uncovered in place (a mask and its content slide in opposite directions, so nothing stretches), and an ink dot stamps each ring as the brush tip, 65% down the viewport, arrives.
 - **Projects:** `.scroll-rise`, with a larger `--rise` on the right column.
 - **Hero:** `.hero-recede` lets the terminal sink back as the page leaves it.
 
-Rules: animate moving cards on `--paper`, not glass (re-blurring the panning backdrop every frame is what made the old career cards stutter). Fading a glass card also switches its blur off until it reaches opacity 1, so `.scroll-rise` is transform-only. Don't put `overflow: hidden` on an ancestor; it captures `view()`, so use `overflow: clip`. When an element's own transform would feed back into its progress, read a named timeline on a still parent (`--career-entry`).
+Rules: put `.glass-clear` on cards that move with the scroll. Live blur there measured 19 fps against 42 without it (headless, no GPU). Fading a glass card also switches its blur off until it reaches opacity 1, so `.scroll-rise` is transform-only. Don't put `overflow: hidden` on an ancestor; it captures `view()`, so use `overflow: clip`. When an element's own transform would feed back into its progress, read a named timeline on a still parent (`--career-entry`).
 
 ### Pausing
 The hero terminal's pause button (`lib/motion-pause.ts`) stills every loop on the page (WCAG 2.2.2). Give each new infinite animation the `ambient-motion` class.
@@ -198,12 +199,12 @@ Don't animate `x` / `y` / `scale` with Framer on an element that is itself a `.g
 ### Glass Card (Liquid Glass)
 The universal container. Use the `.glass-card` utility class (declared in `app/globals.css`) on any element that should read as a card.
 ```
-background: var(--glass-sheen), var(--glass-bg)  // specular sheen over 80% cream
+background: var(--glass-sheen), var(--glass-bg)  // specular sheen over 58% cream
 border: 1px solid var(--glass-border)            // bright white highlight rim
 backdrop-filter: var(--glass-blur)               // blur(18px) saturate(1.7)
 box-shadow: var(--glass-shadow)                  // outer depth + top/bottom rims
 transition: 300ms on bg / border / shadow
-hover: border → cyan-tinted, bg → 88%
+hover: border → cyan-tinted, bg → 70%
 ```
 The backdrop blur is what makes text behind the card frost out — visually separating content from the guóhuà backdrop. Always compose with Tailwind classes for layout (`rounded-xl`, `p-6`, `flex`, etc.); never restate the fill/border/blur inline.
 
@@ -212,7 +213,7 @@ Also available: `<GlassCard>` React component in `components/shared/` which appl
 Write only the unprefixed `backdrop-filter`. Lightning CSS adds `-webkit-` itself, and a hand-written prefixed line makes it drop the unprefixed one, which turns the blur off in Chrome.
 
 ### Card Lift (hover)
-Add `.glass-lift` next to `.glass-card` on **stand-alone content cards**: project cards and the League / Hiking / EDM / Badminton hobby cards. On hover the card rises 4px with a deeper shadow and a faint cyan glow, on top of the usual cyan border and brighter fill.
+Add `.glass-lift` next to `.glass-card` on **stand-alone content cards**: project cards, career cards, and the League / Hiking / EDM / Badminton hobby cards. On hover the card rises 4px with a deeper shadow and a faint cyan glow, on top of the usual cyan border and brighter fill.
 - Not on section-wide containers (hero terminal, Friends graph, Top Played, the Hackathons strip, the commit graph); their contents have their own hover.
 - Only for real pointers (`hover: hover` and `pointer: fine`). No lift under reduced motion.
 - Don't add `whileHover` transforms from Framer Motion on glass cards; use this class so every card moves the same way.
@@ -277,7 +278,7 @@ Each section is a chapter (`content/chapters.ts`). `<SectionHeader chapter="…"
 Defined as `<SectionHeader>` in `components/shared/`.
 
 ### Career timeline
-Jobs are grouped by year. Each year appears once, sticking beside its jobs on lg+ and heading them below lg; the cards show months only. A range that spans years puts both in the heading (`2021–23`). A brush spine carries a ring per entry, with one `.paper-card` per role. The status pill shows only for Active and Incoming roles, since a past date already says the rest.
+Jobs are grouped by year. Each year appears once, sticking beside its jobs on lg+ and heading them below lg; the cards show months only. A range that spans years puts both in the heading (`2021–23`). A brush spine carries a ring per entry, with one `.glass-card.glass-clear.glass-lift` per role. The status pill shows only for Active and Incoming roles, since a past date already says the rest.
 
 ### Card spotlight
 Fine pointers only. `CardSpotlight` (one page-wide listener) writes `--spot-x/--spot-y` on the hovered `.glass-lift` card, and its `::before` paints a soft cyan light between the glass and the content. Siblings are never dimmed on hover: it dropped their text below AA.
@@ -324,7 +325,7 @@ Opacity + overlay are tuned so the painting reads as atmosphere, not a photograp
 
 ### Rules
 - **Don't add** decorative fixed-position elements (gradients, orbs) to individual sections without coordinating with this layer.
-- **Don't raise** card opacity below ~0.85 on surfaces where the background would peek through and hurt legibility (Career cards use `--paper`).
+- **Card transparency** is tuned against measured contrast. Before making a card more see-through, check its text over the darkest part of the painting, in the night tint, and keep it at 4.5:1 or better.
 - **Replacing or restyling** the backdrop means editing `GuohuaBackground.tsx` only. It's the single source of truth for the artwork.
 - **Hanging-scroll pan:** the painting layer (`.hanging-scroll`) is taller than the viewport by `--pan` (25lvh; 15lvh on portrait phones, so the strip is never stretched much) and rises by that distance across the page's scroll range. The view travels down the painting like a hanging scroll: sky and birds behind the hero, peaks mid-page, the lake at the footer. It's a CSS scroll timeline, compositor-only, inside `@supports` and `prefers-reduced-motion: no-preference`; without either, the backdrop is still at the top.
 - **Lantern:** on fine pointers, `BackdropLantern` is a soft 520 px circle around the cursor showing the painting under a thinner wash. The circle and its inner copy move in opposite directions by transform only. It's off under reduced motion.

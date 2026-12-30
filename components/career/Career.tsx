@@ -117,7 +117,7 @@ function CareerEntry({ exp, months }: { exp: Experience; months: string }) {
       </span>
 
       <div className="career-card origin-top">
-        <article className="paper-card rounded-xl p-5 md:p-8">
+        <article className="glass-card glass-clear glass-lift rounded-xl p-5 md:p-8">
           <div className="flex items-start gap-4">
             {exp.logo && (
               <div className="flex h-12 shrink-0 items-center overflow-hidden rounded-lg border border-[var(--paper-edge)] bg-white px-2">

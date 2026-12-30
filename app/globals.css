@@ -81,10 +81,10 @@
   /* Liquid-glass surfaces — cream tint + heavy backdrop blur.
      Cards using `.glass-card` utility pick up the blur + saturate
      automatically. Inline bg-[var(--glass-bg)] still works too. */
-  --glass-bg: rgba(248, 247, 244, 0.8);
-  --glass-bg-hover: rgba(248, 247, 244, 0.88);
-  /* Career cards: near-opaque, so they need no backdrop blur and can move
-     with the scroll as plain compositor layers. */
+  --glass-bg: rgba(248, 247, 244, 0.58);
+  --glass-bg-hover: rgba(248, 247, 244, 0.7);
+  --glass-clear-bg: rgba(248, 247, 244, 0.66);
+  --glass-clear-bg-hover: rgba(248, 247, 244, 0.76);
   --paper: rgba(251, 250, 247, 0.95);
   --paper-edge: rgba(26, 26, 46, 0.1);
   --glass-border: rgba(255, 255, 255, 0.6);
@@ -97,7 +97,8 @@
     rgba(255, 255, 255, 0.18) 100%
   );
   --glass-blur: blur(18px) saturate(1.7);
-  --glass-shadow: 0 8px 32px rgba(26, 26, 46, 0.08),
+  --glass-shadow: 0 12px 36px rgba(26, 26, 46, 0.12),
+    0 2px 6px rgba(26, 26, 46, 0.05),
     inset 0 1px 0 var(--glass-highlight),
     inset 0 -1px 0 rgba(255, 255, 255, 0.25);
   --glass-tile-shadow: 0 4px 16px rgba(26, 26, 46, 0.06),
@@ -259,17 +260,15 @@
       opacity: 1;
     }
   }
-  /* Near-opaque card with no backdrop blur, for cards that move with the
-     scroll: blurring a panning backdrop again on every frame is what made
-     the old career cards stutter. */
-  .paper-card {
-    background: var(--paper);
-    border: 1px solid var(--paper-edge);
-    box-shadow: 0 8px 28px rgba(26, 26, 46, 0.08);
-    transition: border-color 0.2s ease;
+  /* Glass without the live blur, for cards that move with the scroll:
+     re-blurring the panning backdrop every frame halves the frame rate. A
+     slightly fuller fill does the blur's job of keeping text readable. */
+  .glass-card.glass-clear {
+    background: var(--glass-sheen), var(--glass-clear-bg);
+    backdrop-filter: none;
   }
-  .paper-card:hover {
-    border-color: rgba(11, 90, 110, 0.45);
+  .glass-card.glass-clear:hover {
+    background: var(--glass-sheen), var(--glass-clear-bg-hover);
   }
   /* Glass nested inside a .glass-card. The parent's backdrop-filter makes it a
      backdrop root, so a child could only blur the card's own flat fill, not
@@ -324,11 +323,11 @@
      so the card stays legible without the blur doing the work. */
   @media (max-width: 768px), (hover: none) and (pointer: coarse) {
     .glass-card {
-      background: rgba(248, 247, 244, 0.92);
+      background: rgba(248, 247, 244, 0.8);
       backdrop-filter: none;
     }
     .glass-card:hover {
-      background: rgba(248, 247, 244, 0.95);
+      background: rgba(248, 247, 244, 0.86);
     }
   }
 
@@ -458,11 +457,9 @@ html[data-daypart="night"] {
 }
 @keyframes paperUnfurl {
   from {
-    opacity: 0.2;
-    transform: translateY(56px) scale(0.965);
+    transform: translateY(72px) scale(0.94);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
