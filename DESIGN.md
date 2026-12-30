@@ -274,7 +274,7 @@ Project cards with an `appStoreUrl` show a compact "App Store" badge in place of
 ### Section Header (chapters)
 Each section is a chapter (`content/chapters.ts`). `<SectionHeader chapter="…" />` renders:
 - **Title:** left-aligned, in the display font. On first view it bleeds in like ink on rice paper: a one-shot SVG `feDisplacementMap` relaxing to zero over 900 ms, after which the filter comes off so the title is plain, crisp text. Reduced motion shows it settled.
-- **Brush stroke:** a tapered SVG stroke (72×10, `--brand` fading right) paints left to right under the title (`.brush-stroke`, a clip-path transition). Cyan only; purple clashes with the jade backdrop.
+- **Numeral:** the chapter's 一 to 五 beside the title, written once, stroke by stroke, by the same `HanziChar` (Hanzi Writer) as the terminal's name. Its data is in `public/hanzi`. Reduced motion shows it whole.
 Defined as `<SectionHeader>` in `components/shared/`.
 
 ### Career timeline

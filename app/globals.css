@@ -169,17 +169,6 @@
     outline-offset: 2px;
   }
 
-  /* Chapter underline: the brush stroke paints left to right once its
-     header is in view (data-drawn is set by SectionHeader). */
-  .brush-stroke {
-    clip-path: inset(0 100% 0 0);
-    filter: drop-shadow(0 2px 6px rgba(8, 145, 178, 0.28));
-  }
-  .brush-stroke[data-drawn="true"] {
-    clip-path: inset(0 0 0 0);
-    transition: clip-path 0.7s var(--ease-out-expo) 0.25s;
-  }
-
   body {
     background: var(--surface);
     color: var(--ink);
