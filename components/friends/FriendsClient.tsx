@@ -141,7 +141,7 @@ function LoadingFrame({
           />
         </div>
       ) : null}
-      <span className="font-mono text-[11px] tracking-[1.5px] text-[var(--ink-faint)] uppercase">
+      <span className="font-mono text-xs tracking-[1.5px] text-[var(--ink-faint)] uppercase">
         {message}
       </span>
     </div>

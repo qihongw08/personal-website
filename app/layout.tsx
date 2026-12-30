@@ -76,7 +76,7 @@ export default function RootLayout({
       <body className="min-h-full">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[1100] focus:rounded-lg focus:border focus:border-[var(--glass-border-hover)] focus:bg-[var(--surface)] focus:px-4 focus:py-2.5 focus:font-mono focus:text-xs focus:text-[var(--brand)] focus:shadow-[var(--glass-shadow)]"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[1100] focus:rounded-lg focus:border focus:border-[var(--glass-border-hover)] focus:bg-[var(--surface)] focus:px-4 focus:py-2.5 focus:font-mono focus:text-[13px] focus:text-[var(--brand-ink)] focus:shadow-[var(--glass-shadow)]"
         >
           Skip to content
         </a>

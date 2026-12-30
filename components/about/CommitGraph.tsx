@@ -72,7 +72,7 @@ export function CommitGraph() {
           href={profile.socials.github.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-mono text-[11px] text-[var(--ink-faint)] transition-colors hover:text-[var(--brand)]"
+          className="-my-1 py-1 font-mono text-xs text-[var(--ink-faint)] transition-colors hover:text-[var(--brand-ink)]"
         >
           github.com/{profile.socials.github.handle}
         </a>
@@ -84,7 +84,7 @@ export function CommitGraph() {
           blockSize={block}
           blockMargin={BLOCK_MARGIN}
           blockRadius={2}
-          fontSize={11}
+          fontSize={12}
           theme={{
             light: [
               "rgba(0,0,0,0.04)",

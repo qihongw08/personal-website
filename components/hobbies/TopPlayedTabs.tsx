@@ -44,19 +44,19 @@ export function TopPlayedTabs({
     <div className="glass-card overflow-hidden rounded-xl">
       <div className="flex items-center justify-between px-6 pt-4 pb-1">
         <div className="flex items-center gap-3">
-          <span className="font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]">
+          <span className="font-mono text-xs tracking-[1.5px] text-[var(--ink-faint)]">
             TOP PLAYED
           </span>
           <div className="flex items-center gap-1">
             <div
               aria-hidden
-              className="h-1.5 w-1.5 animate-pulse rounded-full"
+              className="ambient-motion h-1.5 w-1.5 animate-pulse rounded-full"
               style={{
                 background: "var(--brand)",
                 boxShadow: "0 0 8px rgba(8,145,178,0.4)",
               }}
             />
-            <span className="font-mono text-[10px] tracking-[1px] text-[var(--brand)]">
+            <span className="font-mono text-xs tracking-[1px] text-[var(--brand-ink)]">
               LIVE
             </span>
           </div>
@@ -83,9 +83,9 @@ export function TopPlayedTabs({
                   tabIndex={active ? 0 : -1}
                   onClick={() => setTab(t)}
                   onKeyDown={onTabKeyDown}
-                  className={`relative rounded px-2.5 py-1 font-mono text-[10px] tracking-[1px] transition-colors duration-200 after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] ${
+                  className={`relative rounded px-2.5 py-1 font-mono text-xs tracking-[1px] transition-colors duration-200 after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] ${
                     active
-                      ? "text-[var(--brand)]"
+                      ? "text-[var(--brand-ink)]"
                       : "text-[var(--ink-faint)] hover:text-[var(--ink-muted)]"
                   }`}
                 >
@@ -102,7 +102,7 @@ export function TopPlayedTabs({
               );
             })}
           </div>
-          <span className="font-mono text-[10px] text-[var(--ink-faint)]">
+          <span className="font-mono text-xs text-[var(--ink-faint)]">
             kugou.com
           </span>
         </div>
@@ -116,7 +116,7 @@ export function TopPlayedTabs({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="px-6 py-10 text-center font-mono text-[10px] tracking-[1px] text-[var(--ink-faint)]"
+              className="px-6 py-10 text-center font-mono text-xs tracking-[1px] text-[var(--ink-faint)]"
             >
               NO TRACKS
             </motion.div>
@@ -159,29 +159,29 @@ export function TopPlayedTabs({
                       <div className="flex h-full w-full items-center justify-center">
                         <Music
                           size={18}
-                          className="text-[var(--brand)] opacity-60"
+                          className="text-[var(--brand-ink)] opacity-60"
                         />
                       </div>
                     )}
-                    <div className="absolute top-1 left-1 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                    <div className="absolute top-1 left-1 rounded bg-black/60 px-1.5 py-0.5 font-mono text-xs font-bold text-white">
                       {String(i + 1).padStart(2, "0")}
                     </div>
                   </div>
                   <div className="min-w-0 flex-1 lg:flex-initial">
                     <div
-                      className="truncate font-display text-[13px] font-semibold text-[var(--ink)]"
+                      className="truncate font-display text-[15px] font-semibold text-[var(--ink)]"
                       title={song.title}
                     >
                       {song.title}
                     </div>
                     <div
-                      className="truncate text-[11px] text-[var(--ink-muted)]"
+                      className="truncate text-xs text-[var(--ink-muted)]"
                       title={song.artist}
                     >
                       {song.artist}
                     </div>
                     {song.playCount != null && (
-                      <div className="mt-0.5 font-mono text-[10px] tracking-[0.5px] text-[var(--ink-faint)]">
+                      <div className="mt-0.5 font-mono text-xs tracking-[0.5px] text-[var(--ink-faint)]">
                         {song.playCount.toLocaleString()} plays
                       </div>
                     )}

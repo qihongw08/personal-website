@@ -18,6 +18,7 @@
     "Noto Sans SC", sans-serif;
 
   --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
   --color-brand-purple: var(--brand-purple);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
@@ -67,19 +68,25 @@
 :root {
   /* Design tokens (ported from the handoff's Qihong Wu.html) */
   --brand: #0891b2;
+  /* --brand is for marks and strokes (3.4:1 on cream); text uses this. */
+  --brand-ink: #0b5a6e;
   --brand-purple: #7c3aed;
   --surface: #f8f7f4;
   --ink: #1a1a2e;
-  --ink-muted: rgba(26, 26, 46, 0.72);
-  --ink-faint: rgba(26, 26, 46, 0.66);
+  --ink-muted: rgba(26, 26, 46, 0.88);
+  --ink-faint: rgba(26, 26, 46, 0.78);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   /* Damped spring, ~4.5% overshoot, settles in ~0.69s. */
   --ease-spring: linear(0 0%, 0.061 4.2%, 0.201 8.3%, 0.372 12.5%, 0.542 16.7%, 0.693 20.8%, 0.816 25%, 0.908 29.2%, 0.973 33.3%, 1.013 37.5%, 1.036 41.7%, 1.045 45.8%, 1.045 50%, 1.04 54.2%, 1.033 58.3%, 1.025 62.5%, 1.018 66.7%, 1.011 70.8%, 1.006 75%, 1.003 79.2%, 1 83.3%, 0.999 87.5%, 0.998 91.7%, 0.998 95.8%, 1 100%);
   /* Liquid-glass surfaces — cream tint + heavy backdrop blur.
      Cards using `.glass-card` utility pick up the blur + saturate
      automatically. Inline bg-[var(--glass-bg)] still works too. */
-  --glass-bg: rgba(248, 247, 244, 0.48);
-  --glass-bg-hover: rgba(248, 247, 244, 0.62);
+  --glass-bg: rgba(248, 247, 244, 0.58);
+  --glass-bg-hover: rgba(248, 247, 244, 0.7);
+  --glass-clear-bg: rgba(248, 247, 244, 0.66);
+  --glass-clear-bg-hover: rgba(248, 247, 244, 0.76);
+  --paper: rgba(251, 250, 247, 0.95);
+  --paper-edge: rgba(26, 26, 46, 0.1);
   --glass-border: rgba(255, 255, 255, 0.6);
   --glass-border-hover: rgba(8, 145, 178, 0.35);
   --glass-highlight: rgba(255, 255, 255, 0.75);
@@ -90,7 +97,8 @@
     rgba(255, 255, 255, 0.18) 100%
   );
   --glass-blur: blur(18px) saturate(1.7);
-  --glass-shadow: 0 8px 32px rgba(26, 26, 46, 0.08),
+  --glass-shadow: 0 12px 36px rgba(26, 26, 46, 0.12),
+    0 2px 6px rgba(26, 26, 46, 0.05),
     inset 0 1px 0 var(--glass-highlight),
     inset 0 -1px 0 rgba(255, 255, 255, 0.25);
   --glass-tile-shadow: 0 4px 16px rgba(26, 26, 46, 0.06),
@@ -157,19 +165,8 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--brand-ink);
     outline-offset: 2px;
-  }
-
-  /* Chapter underline: the brush stroke paints left to right once its
-     header is in view (data-drawn is set by SectionHeader). */
-  .brush-stroke {
-    clip-path: inset(0 100% 0 0);
-    filter: drop-shadow(0 2px 6px rgba(8, 145, 178, 0.28));
-  }
-  .brush-stroke[data-drawn="true"] {
-    clip-path: inset(0 0 0 0);
-    transition: clip-path 0.7s var(--ease-out-expo) 0.25s;
   }
 
   body {
@@ -251,16 +248,16 @@
     .glass-card.glass-lift:hover::before {
       opacity: 1;
     }
-
-    /* Focus dimming: while one card in a group is hovered, the rest
-       recede. */
-    [data-dim-group]:has([data-dim-item]:hover)
-      [data-dim-item]:not(:hover) {
-      opacity: 0.55;
-    }
   }
-  [data-dim-item]:not(.glass-card) {
-    transition: opacity 0.35s ease;
+  /* Glass without the live blur, for cards that move with the scroll:
+     re-blurring the panning backdrop every frame halves the frame rate. A
+     slightly fuller fill does the blur's job of keeping text readable. */
+  .glass-card.glass-clear {
+    background: var(--glass-sheen), var(--glass-clear-bg);
+    backdrop-filter: none;
+  }
+  .glass-card.glass-clear:hover {
+    background: var(--glass-sheen), var(--glass-clear-bg-hover);
   }
   /* Glass nested inside a .glass-card. The parent's backdrop-filter makes it a
      backdrop root, so a child could only blur the card's own flat fill, not
@@ -315,11 +312,11 @@
      so the card stays legible without the blur doing the work. */
   @media (max-width: 768px), (hover: none) and (pointer: coarse) {
     .glass-card {
-      background: rgba(248, 247, 244, 0.92);
+      background: rgba(248, 247, 244, 0.8);
       backdrop-filter: none;
     }
     .glass-card:hover {
-      background: rgba(248, 247, 244, 0.95);
+      background: rgba(248, 247, 244, 0.86);
     }
   }
 
@@ -433,6 +430,113 @@ html[data-daypart="night"] {
   }
 }
 
+/* Scroll-linked motion. All of it is CSS scroll timelines on transform and
+   opacity, so it runs on the compositor and tracks the finger exactly, with
+   no JS per frame. The resting styles are the finished state: browsers
+   without scroll timelines and reduced-motion visitors get a still page.
+   `view()` attaches to the nearest scroll container, so ancestors must clip
+   with `overflow: clip`, never `hidden`. */
+@keyframes scrollRise {
+  from {
+    transform: translateY(var(--rise, 48px));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes paperUnfurl {
+  from {
+    transform: translateY(72px) scale(0.94);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes inkStamp {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes spineMask {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes spineCounter {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes heroRecede {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(12vh) scale(0.94);
+  }
+}
+.career-timeline {
+  view-timeline: --career block;
+}
+.career-entry {
+  view-timeline: --career-entry block;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-rise {
+      animation: scrollRise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 260px;
+    }
+    /* Reads its entry's timeline, not its own: a moving box would feed its
+       own transform back into its progress. */
+    .career-card {
+      animation: paperUnfurl linear both;
+      animation-timeline: --career-entry;
+      animation-range: entry 0% entry 220px;
+    }
+    /* The mask slides down while its content slides up by the same amount,
+       so the stroke is uncovered in place rather than stretched. The brush
+       tip rides 65% of the way down the viewport. */
+    .career-spine,
+    .career-spine > * {
+      animation: spineMask linear both;
+      animation-timeline: --career;
+      animation-range: cover 35vh cover calc(100% - 65vh);
+    }
+    .career-spine > * {
+      animation-name: spineCounter;
+    }
+    .career-stamp {
+      animation: inkStamp linear both;
+      animation-timeline: --career-entry;
+      animation-range: cover calc(35vh + 20px) cover calc(35vh + 90px);
+    }
+    .hero-recede {
+      animation: heroRecede linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 100vh;
+    }
+  }
+}
+
+/* The hero's pause button (WCAG 2.2.2) stills every looping animation. */
+html[data-motion="paused"]
+  :is(.ambient-motion, .fg-ripple, .fg-dash-flow) {
+  animation-play-state: paused !important;
+}
+
 .nav-logo {
   transition: transform 0.3s ease-out;
 }
@@ -474,17 +578,6 @@ html[data-daypart="night"] {
   }
   66% {
     transform: translate(-10px, 10px) scale(0.95);
-  }
-}
-
-@keyframes statusPing {
-  from {
-    transform: scale(1);
-    opacity: 0.45;
-  }
-  to {
-    transform: scale(2.2);
-    opacity: 0;
   }
 }
 

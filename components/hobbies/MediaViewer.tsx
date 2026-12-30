@@ -212,7 +212,7 @@ const Polaroid = memo(function Polaroid({
       onPointerDown={onPointerDown}
       // The browser's own image drag would cancel the reshuffle gesture.
       onDragStart={(e) => e.preventDefault()}
-      aria-label={`Open ${item.caption ?? item.label}`}
+      aria-label={`Open ${item.caption ?? item.label}, ${item.type === "video" ? "video" : "photo"} ${index + 1}`}
       data-lifted={lifted || undefined}
       className="group relative flex-shrink-0 rounded-[3px] hover:z-10 focus-visible:z-10"
       style={{ width }}
@@ -242,7 +242,9 @@ const Polaroid = memo(function Polaroid({
           ) : (
             <Image
               src={item.src}
-              alt={item.label}
+              // The button already names the photo; a filename-derived alt here
+              // would contradict that name.
+              alt=""
               fill
               draggable={false}
               sizes={`${width}px`}
@@ -278,10 +280,7 @@ const Polaroid = memo(function Polaroid({
             className="line-clamp-2 text-[15px] leading-[1.1] text-[var(--ink)]"
             style={{ letterSpacing: "0.3px" }}
           >
-            {item.caption ?? ""}
-            {!item.caption && (
-              <span className="text-[var(--ink-faint)]">—</span>
-            )}
+            {item.caption}
           </span>
         </div>
       </div>
@@ -374,7 +373,7 @@ function StripArrow({
       tabIndex={-1}
       aria-hidden
       onClick={onClick}
-      className={`glass-tile absolute top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ink-muted)] transition-[opacity,background,border-color,box-shadow] duration-200 hover:text-[var(--brand)] pointer-fine:flex ${
+      className={`glass-tile absolute top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ink-muted)] transition-[opacity,background,border-color,box-shadow] duration-200 hover:text-[var(--brand-ink)] pointer-fine:flex ${
         dir < 0 ? "left-1" : "right-1"
       } ${
         visible
@@ -508,7 +507,7 @@ export function MediaViewer({ media, variant, maxVisible }: Props) {
   if (media.length === 0) {
     return (
       <div
-        className="flex items-center justify-center rounded-md border border-dashed text-center font-mono text-[10px] text-[var(--ink-faint)]"
+        className="flex items-center justify-center rounded-md border border-dashed text-center font-mono text-xs text-[var(--ink-faint)]"
         style={{
           height: 120,
           background: "rgba(0,0,0,0.02)",
@@ -598,7 +597,7 @@ export function MediaViewer({ media, variant, maxVisible }: Props) {
               <button
                 type="button"
                 onClick={() => openAt(cap)}
-                className="flex flex-shrink-0 items-center justify-center rounded-md border font-mono text-[11px] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+                className="flex flex-shrink-0 items-center justify-center rounded-md border font-mono text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
                 style={{
                   width: Math.round(100 * scale),
                   height: Math.round(130 * scale),
@@ -656,7 +655,7 @@ const slide = {
 };
 
 const CONTROL_CLASS =
-  "absolute z-20 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[rgba(248,247,244,0.7)] text-[var(--ink)] backdrop-blur-md transition-colors duration-200 hover:bg-[rgba(255,255,255,0.85)] hover:text-[var(--brand)] sm:h-10 sm:w-10";
+  "absolute z-20 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[rgba(248,247,244,0.7)] text-[var(--ink)] backdrop-blur-md transition-colors duration-200 hover:bg-[rgba(255,255,255,0.85)] hover:text-[var(--brand-ink)] sm:h-10 sm:w-10";
 
 function Lightbox({
   media,
@@ -825,12 +824,12 @@ function Lightbox({
           {(item.date || multiple) && (
             <div className="flex flex-shrink-0 flex-col items-end gap-0.5 leading-tight">
               {item.date && (
-                <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                <span className="font-mono text-xs text-[var(--ink-muted)]">
                   {formatDate(item.date)}
                 </span>
               )}
               {multiple && (
-                <span className="font-mono text-[11px] text-[var(--ink-faint)]">
+                <span className="font-mono text-xs text-[var(--ink-faint)]">
                   {index + 1} / {media.length}
                 </span>
               )}

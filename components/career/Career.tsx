@@ -1,16 +1,6 @@
-"use client";
-
-import { useRef } from "react";
 import Image from "next/image";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "motion/react";
-import { experience } from "@/content/experience";
+import { experience, type Experience } from "@/content/experience";
 import { SectionHeader } from "@/components/shared/SectionHeader";
-import { MOBILE_QUERY, useMediaQuery } from "@/lib/use-media-query";
 
 // The career spine as a dry-brush stroke in a 12×1000 box: the width swells
 // and thins along its length, wobbles a little, and tapers at both ends.
@@ -32,284 +22,168 @@ const BRUSH_PATH = (() => {
   return `M${left.join(" L")} L${right.reverse().join(" L")} Z`;
 })();
 
+// "Jun – Aug 2026" → heading "2026", months "Jun – Aug". A range that spans
+// years puts both in the heading: "2021–23".
+function splitPeriod(period: string): { years: string; months: string } {
+  const found = [...new Set(period.match(/\d{4}/g) ?? [])];
+  const years =
+    found.length > 1 ? `${found[0]}–${found[found.length - 1].slice(2)}` : (found[0] ?? "");
+  return { years, months: period.replace(/\s*\d{4}/g, "") };
+}
+
+type YearGroup = { years: string; entries: { exp: Experience; months: string }[] };
+
+// Consecutive jobs from the same year share one heading.
+const YEAR_GROUPS = experience.reduce<YearGroup[]>((groups, exp) => {
+  const { years, months } = splitPeriod(exp.period);
+  const last = groups[groups.length - 1];
+  if (last?.years === years) last.entries.push({ exp, months });
+  else groups.push({ years, entries: [{ exp, months }] });
+  return groups;
+}, []);
+
+const STATUS_CLASS: Record<Experience["status"], string> = {
+  Active: "border-[rgba(6,95,70,0.35)] bg-[rgba(6,95,70,0.08)] text-[#065f46]",
+  Incoming:
+    "border-[rgba(11,90,110,0.35)] bg-[rgba(11,90,110,0.08)] text-[var(--brand-ink)]",
+  Archived: "",
+};
+
+// All motion here is CSS scroll timelines (see .career-* in globals.css): no
+// state, no JS per frame, and the server-rendered markup is the end state.
 export function Career() {
-  const reduceMotion = useReducedMotion();
-  const isMobile = useMediaQuery(MOBILE_QUERY);
-  // Any path that previously respected reduced-motion should also drop heavy
-  // effects on mobile (backdrop blur + 3D transforms + infinite loops tank
-  // phone GPUs, regardless of the user's prefers-reduced-motion setting).
-  const lite = reduceMotion || isMobile;
-  const timelineRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: timelineRef,
-    offset: ["start 70%", "end 60%"],
-  });
-  const lineScale = useTransform(scrollYProgress, [0, 1], [0, 1]);
-
-  // Reveal only when the card reaches mid-screen. Negative top/bottom margins
-  // shrink the effective viewport to a ~40% band centered vertically.
-  const revealViewport = {
-    once: true,
-    margin: "-30% 0px -30% 0px",
-  } as const;
-
   return (
     <section
       id="career"
-      className="relative mx-auto max-w-[1100px] overflow-hidden px-5 pt-20 pb-16 sm:px-6 md:px-10 md:pt-[140px] md:pb-[100px]"
+      className="relative mx-auto max-w-[1100px] overflow-x-clip px-5 pt-20 pb-16 sm:px-6 md:px-10 md:pt-[140px] md:pb-[100px]"
     >
       <SectionHeader chapter="career" />
 
-      <div ref={timelineRef} data-dim-group className="relative">
-        {/* Faint static track — always fully rendered so the line has a shape before scroll.
-            On <lg viewports the spine sits 14px from the left so cards stack to its right;
-            at lg+ it returns to the centerline for the alternating layout. */}
+      <div className="career-timeline relative">
         <div
           aria-hidden
-          className="absolute left-[14px] top-0 bottom-0 z-[1] w-px lg:left-1/2 lg:-translate-x-1/2"
-          style={{ background: "rgba(26,26,46,0.08)" }}
+          className="absolute top-0 bottom-0 left-[9px] w-px bg-[rgba(26,26,46,0.18)] lg:left-[219px]"
         />
-        {/* The brush paints down the spine as you scroll: an ink stroke that
-            swells and thins, revealed top to bottom by scroll progress. */}
-        <motion.div
+        <div
           aria-hidden
-          className="absolute left-[14px] top-0 bottom-0 z-[1] w-2 origin-top -translate-x-1/2 lg:left-1/2"
-          style={{ scaleY: lite ? 1 : lineScale }}
+          className="career-spine absolute top-0 bottom-0 left-[4px] w-[10px] overflow-hidden lg:left-[214px]"
         >
           <svg
             viewBox="0 0 12 1000"
             preserveAspectRatio="none"
             className="block h-full w-full"
           >
-            <defs>
-              <linearGradient id="career-brush" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="var(--brand)" />
-                <stop offset="55%" stopColor="var(--brand)" stopOpacity="0.75" />
-                <stop offset="85%" stopColor="var(--brand-purple)" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="var(--brand-purple)" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path d={BRUSH_PATH} fill="url(#career-brush)" />
+            <path d={BRUSH_PATH} fill="var(--brand)" />
           </svg>
-        </motion.div>
+        </div>
 
-        {experience.map((exp, i) => {
-          const isLeft = i % 2 === 0;
-          // On <lg we use flex-col-reverse so the (DOM-order) meta column ends up
-          // visually ABOVE the card — role/period reads as a header on mobile.
-          // At lg+ we restore the alternating row layout.
-          const rowDir = isLeft ? "lg:flex-row" : "lg:flex-row-reverse";
-
-          return (
-            <div
-              key={i}
-              className={`relative mb-10 flex flex-col-reverse pl-10 md:mb-14 lg:pl-0 ${rowDir}`}
-              style={{ perspective: 1200 }}
+        <ol className="flex flex-col gap-12 md:gap-16">
+          {YEAR_GROUPS.map((group) => (
+            <li
+              key={group.years}
+              className="grid gap-5 pl-9 lg:grid-cols-[180px_1fr] lg:gap-20 lg:pl-0"
             >
-              <div
-                className={`flex w-full justify-start lg:w-auto lg:flex-1 ${
-                  isLeft
-                    ? "lg:justify-end lg:pr-9"
-                    : "lg:justify-start lg:pl-9"
-                }`}
-              >
-                <div data-dim-item className="relative w-full max-w-[460px]">
-                  <motion.div
-                    className="glass-card glass-lift relative z-[2] rounded-xl px-7 py-6"
-                    style={{
-                      transformOrigin: isLeft ? "right center" : "left center",
-                    }}
-                    initial={{ opacity: 0 }}
-                    whileInView={{ opacity: 1 }}
-                    viewport={revealViewport}
-                    transition={{
-                      duration: lite ? 0.3 : 0.9,
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                  >
-                    <div className="mb-3 flex items-center justify-between">
-                      <span
-                        className="rounded font-mono text-[10px] tracking-[1px]"
-                        style={{
-                          padding: "2px 8px",
-                          background:
-                            exp.status === "Active"
-                              ? "rgba(10,133,98,0.1)"
-                              : exp.status === "Incoming"
-                                ? "rgba(8,145,178,0.08)"
-                                : "rgba(0,0,0,0.03)",
-                          border: `1px solid ${
-                            exp.status === "Active"
-                              ? "rgba(10,133,98,0.3)"
-                              : exp.status === "Incoming"
-                                ? "rgba(8,145,178,0.3)"
-                                : "var(--glass-border)"
-                          }`,
-                          color:
-                            exp.status === "Active"
-                              ? "#0a8562"
-                              : exp.status === "Incoming"
-                                ? "var(--brand)"
-                                : "var(--ink-faint)",
-                        }}
-                      >
-                        {exp.status}
-                      </span>
-                    </div>
-                    <div className="mb-1 flex items-center gap-3">
-                      {exp.logo && (
-                        <div
-                          className="flex h-10 shrink-0 items-center overflow-hidden rounded-lg px-2"
-                          style={{
-                            background: "rgba(255,255,255,0.7)",
-                            border: "1px solid var(--glass-border)",
-                          }}
-                        >
-                          {/* Logos vary in shape, so the size comes from the
-                              file (0×0 + sizes, Next's pattern for unknown
-                              dimensions). min-w-8 holds a square slot until
-                              it loads; sizes covers the widest a logo can
-                              render. */}
-                          <Image
-                            src={exp.logo}
-                            alt=""
-                            width={0}
-                            height={0}
-                            sizes="120px"
-                            className="h-8 w-auto min-w-8 max-w-[120px] object-contain"
-                          />
-                        </div>
-                      )}
-                      <h3 className="m-0 font-display text-lg font-bold text-[var(--ink)]">
-                        {exp.company}
-                      </h3>
-                    </div>
-                    <p className="my-3.5 text-[13px] leading-[1.7] text-[var(--ink-muted)]">
-                      {exp.description}
-                    </p>
-                    <ul className="flex flex-col gap-1.5">
-                      {exp.bullets.map((b) => (
-                        <li
-                          key={b}
-                          className="relative pl-3.5 text-xs leading-[1.7] text-[var(--ink-faint)]"
-                        >
-                          <span
-                            aria-hidden
-                            className="absolute left-0 top-[0.8em] h-[2px] w-1.5 rounded-full bg-[rgba(8,145,178,0.5)]"
-                          />
-                          {b}
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-3.5 flex flex-wrap gap-1.5">
-                      {exp.tags.map((t) => (
-                        <span
-                          key={t}
-                          className="rounded border font-mono text-[10px] text-[var(--ink-muted)]"
-                          style={{
-                            padding: "3px 8px",
-                            background: "rgba(0,0,0,0.03)",
-                            borderColor: "var(--glass-border)",
-                          }}
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </motion.div>
-                </div>
-              </div>
-
-              <div
-                aria-hidden
-                className="absolute left-[14px] top-1/2 z-[3] -translate-x-1/2 -translate-y-1/2 lg:left-1/2"
-              >
-                {/* Pulsing ring — signals Active roles are still in progress */}
-                {exp.status === "Active" && !lite && (
-                  <span
-                    className="absolute left-1/2 top-1/2 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2"
-                  >
-                    <span
-                      className="block h-full w-full rounded-full"
-                      style={{
-                        background: "#1cb389",
-                        animation: "statusPing 2s ease-out infinite",
-                      }}
-                    />
-                  </span>
-                )}
-                <motion.span
-                  className="relative block h-[11px] w-[11px] rounded-full"
-                  style={{
-                    background:
-                      exp.status === "Active"
-                        ? "#1cb389"
-                        : exp.status === "Incoming"
-                          ? "transparent"
-                          : "var(--ink-faint)",
-                    boxShadow:
-                      exp.status === "Active"
-                        ? "0 0 12px rgba(28,179,137,0.45)"
-                        : "none",
-                    border:
-                      exp.status === "Incoming"
-                        ? "2px dashed var(--brand)"
-                        : "2px solid var(--surface)",
-                  }}
-                  initial={{ opacity: 0, scale: 0 }}
-                  whileInView={{ opacity: 1, scale: [0, 1.3, 1] }}
-                  viewport={revealViewport}
-                  transition={{
-                    duration: lite ? 0.3 : 0.5,
-                    delay: lite ? 0 : 0.3,
-                    ease: "easeOut",
-                    times: [0, 0.6, 1],
-                  }}
-                />
-                {/* The drop's ink spreads once into the paper. */}
-                {!lite && (
-                  <motion.span
-                    className="pointer-events-none absolute left-1/2 top-1/2 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-                    style={{ border: "1.5px solid var(--brand)" }}
-                    initial={{ opacity: 0, scale: 0.6 }}
-                    whileInView={{ opacity: [0, 0.55, 0], scale: [0.6, 2.8] }}
-                    viewport={revealViewport}
-                    transition={{
-                      duration: 0.9,
-                      delay: 0.4,
-                      ease: [0.16, 1, 0.3, 1],
-                      times: [0, 0.2, 1],
-                    }}
+              {/* On lg+ the year stays put while its jobs scroll by. */}
+              <h3 className="m-0 font-display text-[32px] leading-none font-bold text-[var(--ink)] lg:sticky lg:top-28 lg:self-start lg:text-right lg:text-[40px]">
+                {group.years}
+              </h3>
+              <ol className="flex min-w-0 flex-col gap-8 md:gap-12">
+                {group.entries.map(({ exp, months }) => (
+                  <CareerEntry
+                    key={`${exp.company}-${exp.period}`}
+                    exp={exp}
+                    months={months}
                   />
-                )}
-              </div>
-
-              <motion.div
-                className={`z-[2] mb-2 flex w-full flex-col justify-center text-left lg:mb-0 lg:w-auto lg:flex-1 ${
-                  isLeft
-                    ? "lg:pl-9 lg:text-left"
-                    : "lg:pr-9 lg:text-right"
-                }`}
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={revealViewport}
-                transition={{
-                  duration: lite ? 0.3 : 0.7,
-                  delay: lite ? 0 : 0.2,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-              >
-                <div className="text-sm font-medium text-[var(--brand)]">
-                  {exp.role}
-                </div>
-                <div className="mt-1 font-mono text-[13px] text-[var(--ink-faint)]">
-                  {exp.period}
-                </div>
-              </motion.div>
-            </div>
-          );
-        })}
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
+  );
+}
+
+function CareerEntry({ exp, months }: { exp: Experience; months: string }) {
+  return (
+    <li className="career-entry relative">
+      {/* A hollow ring waits on the line; the ink dot lands in it as the
+          brush arrives. */}
+      <span
+        aria-hidden
+        className="absolute top-[14px] -left-[34px] h-[15px] w-[15px] rounded-full border-2 border-[var(--brand-ink)] bg-[var(--surface)] lg:-left-12"
+      >
+        <span className="career-stamp absolute inset-[1px] block rounded-full bg-[var(--brand-ink)]" />
+      </span>
+
+      <div className="career-card origin-top">
+        <article className="glass-card glass-clear glass-lift rounded-xl p-5 md:p-8">
+          <div className="flex items-start gap-4">
+            {exp.logo && (
+              <div className="flex h-12 shrink-0 items-center overflow-hidden rounded-lg border border-[var(--paper-edge)] bg-white px-2">
+                {/* Logos vary in shape, so the size comes from the file (0×0 +
+                    sizes, Next's pattern for unknown dimensions). min-w-8
+                    holds a square slot until it loads; sizes covers the
+                    widest a logo can render. */}
+                <Image
+                  src={exp.logo}
+                  alt=""
+                  width={0}
+                  height={0}
+                  sizes="120px"
+                  className="h-8 w-auto max-w-[120px] min-w-8 object-contain"
+                />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <h4 className="m-0 font-display text-xl leading-tight font-bold text-[var(--ink)] md:text-[22px]">
+                {exp.company}
+              </h4>
+              <p className="mt-1 text-base font-medium text-[var(--brand-ink)]">
+                {exp.role}
+              </p>
+              <p className="mt-1 font-mono text-sm text-[var(--ink-muted)]">
+                {months}
+              </p>
+            </div>
+            {exp.status !== "Archived" && (
+              <span
+                className={`shrink-0 rounded border px-2 py-0.5 font-mono text-xs ${STATUS_CLASS[exp.status]}`}
+              >
+                {exp.status}
+              </span>
+            )}
+          </div>
+
+          <p className="mt-5 max-w-[68ch] text-base leading-[1.65] text-[var(--ink)]">
+            {exp.description}
+          </p>
+          <ul className="mt-3 flex max-w-[68ch] flex-col gap-2">
+            {exp.bullets.map((b) => (
+              <li
+                key={b}
+                className="relative pl-5 text-[15px] leading-[1.65] text-[var(--ink-muted)]"
+              >
+                <span
+                  aria-hidden
+                  className="absolute top-[0.75em] left-0 h-[2px] w-2.5 rounded-full bg-[var(--brand)]"
+                />
+                {b}
+              </li>
+            ))}
+          </ul>
+          <ul aria-label="Technologies" className="mt-5 flex flex-wrap gap-2">
+            {exp.tags.map((t) => (
+              <li
+                key={t}
+                className="rounded border border-[var(--paper-edge)] bg-[rgba(26,26,46,0.04)] px-2 py-1 font-mono text-xs text-[var(--ink-muted)]"
+              >
+                {t}
+              </li>
+            ))}
+          </ul>
+        </article>
+      </div>
+    </li>
   );
 }

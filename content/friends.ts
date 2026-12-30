@@ -14,13 +14,13 @@ export type FriendTag = (typeof FRIEND_TAGS)[number];
 export const tagRegistry: Record<FriendTag, TagDefinition> = {
   "COLLEGE BUDDY": { label: "College Buddy", color: "#a00909" },
   "HIGH SCHOOL BUDDY": { label: "High School Buddy", color: "#08177a" },
-  "GENERATE BUDDY": { label: "Generate Buddy", color: "#0569d3" },
+  "GENERATE BUDDY": { label: "Generate Buddy", color: "#0453a8" },
   "COLLEGE FRIEND / COWORKER": {
-    label: "College Friend / Coworker",
-    color: "#d38417",
+    label: "Friends / Coworkers",
+    color: "#734400",
   },
-  "HACKMIT 2025": { label: "HackMIT '25", color: "#9333ea" },
-  ROOMATE: { label: "Roommate", color: "#21ad2a" },
+  "HACKMIT 2025": { label: "HackMIT '25", color: "#7e22ce" },
+  ROOMATE: { label: "Roommate", color: "#166b1c" },
 };
 
 /**

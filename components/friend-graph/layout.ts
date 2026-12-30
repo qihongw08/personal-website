@@ -19,18 +19,18 @@ const DEFAULT_PALETTE = [
 ];
 
 const ROOT_SIZE = { width: 160, height: 180 };
-const TILE_SIZE = { width: 120, height: 140 };
+const TILE_SIZE = { width: 136, height: 140 };
 const VIEWBOX_PADDING = 80;
-const NODE_GAP = 48;
+const NODE_GAP = 72;
 
 // Tile text-height estimator — mirrors FriendGraph.tsx tile styling.
 const TILE_PADDING = 12;
 const AVATAR_SIZE = 52;
 const TILE_INNER_GAP = 8;
-const NAME_CHAR_WIDTH = 7.5;
-const HEADLINE_CHAR_WIDTH = 8;
-const NAME_LINE_HEIGHT = 15;
-const HEADLINE_LINE_HEIGHT = 12;
+const NAME_CHAR_WIDTH = 9.2;
+const HEADLINE_CHAR_WIDTH = 7.8;
+const NAME_LINE_HEIGHT = 19;
+const HEADLINE_LINE_HEIGHT = 16;
 
 function normalizeColor(color: string): string {
   // Strip trailing alpha from #RRGGBBAA so callers can safely append alpha.
@@ -254,6 +254,48 @@ function forceLayout(
   return positions;
 }
 
+const TILE_CLEARANCE = 16;
+
+// The springs can still leave tiles on top of each other, hiding names. Push
+// overlapping pairs apart along their shallower axis; mutates the centers.
+function separateTiles(
+  tiles: {
+    center: { x: number; y: number };
+    width: number;
+    height: number;
+    pinned: boolean;
+  }[],
+) {
+  for (let pass = 0; pass < 60; pass++) {
+    let moved = false;
+    for (let i = 0; i < tiles.length; i++) {
+      for (let j = i + 1; j < tiles.length; j++) {
+        const a = tiles[i];
+        const b = tiles[j];
+        const dx = b.center.x - a.center.x;
+        const dy = b.center.y - a.center.y;
+        const overlapX =
+          (a.width + b.width) / 2 + TILE_CLEARANCE - Math.abs(dx);
+        const overlapY =
+          (a.height + b.height) / 2 + TILE_CLEARANCE - Math.abs(dy);
+        if (overlapX <= 0.5 || overlapY <= 0.5) continue;
+        moved = true;
+        const axis = overlapX < overlapY ? "x" : "y";
+        const push =
+          axis === "x"
+            ? overlapX * (dx < 0 ? -1 : 1)
+            : overlapY * (dy < 0 ? -1 : 1);
+        if (a.pinned) b.center[axis] += push;
+        else {
+          a.center[axis] -= push / 2;
+          b.center[axis] += push / 2;
+        }
+      }
+    }
+    if (!moved) return;
+  }
+}
+
 /**
  * Build a flat friend graph:
  *
@@ -362,6 +404,15 @@ export function computeGraph<T extends string>(
     gravity: 6.7,
     gravityTargets: rootAdjacent,
   });
+
+  separateTiles(
+    nodeIds.map((id, i) => ({
+      center: centers.get(id)!,
+      width: i === 0 ? ROOT_SIZE.width : TILE_SIZE.width,
+      height: i === 0 ? ROOT_SIZE.height : heights[i - 1],
+      pinned: i === 0,
+    })),
+  );
 
   // --- Materialize nodes from simulated centers ------------------------
   const rootCenter = centers.get(ROOT_ID)!;

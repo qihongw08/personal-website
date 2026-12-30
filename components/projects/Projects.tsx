@@ -11,7 +11,6 @@ import {
   parseActivityRange,
 } from "@/lib/github";
 import { SectionHeader } from "@/components/shared/SectionHeader";
-import { FadeInWhenVisible } from "@/components/shared/FadeInWhenVisible";
 import { ProjectCard } from "./ProjectCard";
 
 function activityFor(project: Project, datesISO: string[]): ActivityBuckets {
@@ -67,16 +66,17 @@ export async function Projects() {
     >
       <SectionHeader chapter="projects" />
 
-      <div data-dim-group className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {resolved.map(({ project, stats, linkUrl }, i) => (
-          <FadeInWhenVisible
+          // The right column rises from a little lower, so each pair settles
+          // left to right as you scroll.
+          <div
             key={project.name}
-            y={24}
-            delay={(i % 2) * 0.09}
-            className="h-full"
+            className="scroll-rise h-full"
+            style={{ "--rise": i % 2 ? "88px" : "48px" } as React.CSSProperties}
           >
             <ProjectCard project={project} stats={stats} linkUrl={linkUrl} />
-          </FadeInWhenVisible>
+          </div>
         ))}
       </div>
     </section>

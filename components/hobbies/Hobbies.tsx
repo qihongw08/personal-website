@@ -43,7 +43,6 @@ export async function Hobbies() {
       {/* Without Badminton, dense flow pulls Hiking + EDM up beside League.
           Grid placement lives on the reveal wrappers; cards fill them. */}
       <div
-        data-dim-group
         className={`grid grid-cols-1 gap-3 md:grid-cols-4 ${hobbies.badminton.enabled ? "" : "md:grid-flow-dense"}`}
       >
         {/* League of Legends — 2x2 on md+, live Riot API */}
@@ -60,7 +59,7 @@ export async function Hobbies() {
         {/* Badminton — 2x2 on md+ */}
         {hobbies.badminton.enabled && (
           <FadeInWhenVisible y={24} delay={0.09} className="md:col-span-2 md:row-span-2">
-            <div data-dim-item className={`${cardBase} glass-lift h-full !p-0`}>
+            <div className={`${cardBase} glass-lift h-full !p-0`}>
               <div className="flex items-center gap-3 px-6 pt-5 pb-2">
                 <div
                   className="flex h-8 w-8 items-center justify-center rounded-lg"
@@ -69,7 +68,7 @@ export async function Hobbies() {
                     border: "1px solid rgba(8,145,178,0.15)",
                   }}
                 >
-                  <Feather size={14} className="text-[var(--brand)]" />
+                  <Feather size={14} className="text-[var(--brand-ink)]" />
                 </div>
                 <h3 className="m-0 font-display text-[22px] font-bold text-[var(--ink)]">
                   {hobbies.badminton.title}
@@ -84,7 +83,7 @@ export async function Hobbies() {
 
         {/* Hackathons — full width strip */}
         <FadeInWhenVisible y={24} delay={0.09} className="col-span-full">
-          <div data-dim-item className={`${cardBase} h-full`}>
+          <div className={`${cardBase} h-full`}>
             <div className="mb-3 flex items-center gap-3">
               <div
                 className="flex h-8 w-8 items-center justify-center rounded-lg"
@@ -93,7 +92,7 @@ export async function Hobbies() {
                   border: "1px solid rgba(8,145,178,0.15)",
                 }}
               >
-                <Code2 size={14} className="text-[var(--brand)]" />
+                <Code2 size={14} className="text-[var(--brand-ink)]" />
               </div>
               <h3 className="m-0 font-display text-xl font-bold text-[var(--ink)]">
                 {hobbies.hackathon.title}
@@ -109,10 +108,10 @@ export async function Hobbies() {
 
         {/* Hiking */}
         <FadeInWhenVisible y={24} delay={0.09} className="md:col-span-2">
-          <div data-dim-item className={`${cardBase} glass-lift h-full`}>
+          <div className={`${cardBase} glass-lift h-full`}>
             <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <div className="mb-2 font-mono text-[10px] tracking-[1px] text-[var(--ink-faint)]">
+                <div className="mb-2 font-mono text-xs tracking-[1px] text-[var(--ink-faint)]">
                   TRAIL_LOG
                 </div>
                 <h3 className="m-0 font-display text-xl font-bold text-[var(--ink)]">
@@ -122,10 +121,10 @@ export async function Hobbies() {
               <div className="flex gap-4">
                 {hobbies.hiking.stats.map((s) => (
                   <div key={s.label} className="sm:max-w-[220px] sm:text-right">
-                    <div className="mb-0.5 font-mono text-[10px] tracking-[1.5px] text-[var(--ink-faint)]">
+                    <div className="mb-0.5 font-mono text-xs tracking-[1.5px] text-[var(--ink-faint)]">
                       {s.label}
                     </div>
-                    <div className="text-[13px] leading-snug font-semibold text-[var(--brand)]">
+                    <div className="text-[15px] leading-snug font-semibold text-[var(--brand-ink)]">
                       {s.value}
                     </div>
                   </div>
@@ -142,7 +141,7 @@ export async function Hobbies() {
 
         {/* EDM */}
         <FadeInWhenVisible y={24} delay={0.18} className="md:col-span-2">
-          <div data-dim-item className={`${cardBase} glass-lift h-full`}>
+          <div className={`${cardBase} glass-lift h-full`}>
             <div className="mb-3 flex items-center gap-3">
               <div
                 className="flex h-8 w-8 items-center justify-center rounded-lg"

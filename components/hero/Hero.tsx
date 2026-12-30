@@ -27,11 +27,11 @@ export function Hero() {
     <section
       ref={sectionRef}
       id="home"
-      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-5 sm:px-6 md:px-10"
+      className="relative flex min-h-screen flex-col items-center justify-center overflow-clip px-5 sm:px-6 md:px-10"
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute h-[300px] w-[300px] rounded-full"
+        className="ambient-motion pointer-events-none absolute h-[300px] w-[300px] rounded-full"
         style={{
           top: "15%",
           left: "10%",
@@ -45,7 +45,7 @@ export function Hero() {
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute h-[400px] w-[400px] rounded-full"
+        className="ambient-motion pointer-events-none absolute h-[400px] w-[400px] rounded-full"
         style={{
           bottom: "20%",
           right: "10%",
@@ -63,7 +63,10 @@ export function Hero() {
         className="relative z-10 w-full"
         style={{ animation: "riseIn 1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both" }}
       >
-        <Terminal />
+        {/* Its own wrapper: riseIn already owns the outer transform. */}
+        <div className="hero-recede">
+          <Terminal />
+        </div>
       </div>
 
       <a
@@ -72,7 +75,7 @@ export function Hero() {
         className="group absolute bottom-6 flex flex-col items-center gap-2 rounded-lg px-6 py-3 sm:bottom-10"
         style={{ animation: "fadeIn 1.5s ease 0.6s both" }}
       >
-        <span className="text-[11px] uppercase tracking-[3px] text-[var(--ink-faint)] opacity-80 transition-colors duration-300 group-hover:text-[var(--brand)] group-hover:opacity-100">
+        <span className="text-xs uppercase tracking-[3px] text-[var(--ink-faint)] transition-colors duration-300 group-hover:text-[var(--brand-ink)]">
           Scroll
         </span>
         <span

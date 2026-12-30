@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { profile } from "@/content/profile";
 import { DashedLink } from "@/components/shared/DashedLink";
+import { Pause, Play } from "lucide-react";
+import { setMotionPaused, useMotionPaused } from "@/lib/motion-pause";
 import { HanziChar } from "./HanziChar";
 import { REDUCED_MOTION_QUERY, useMediaQuery } from "@/lib/use-media-query";
 
@@ -56,7 +58,7 @@ function BlinkCursor({
   return (
     <span
       aria-hidden
-      className="ml-1 inline-block"
+      className="ambient-motion ml-1 inline-block"
       style={{
         width: "2px",
         height,
@@ -181,7 +183,10 @@ const HAN = /\p{Script=Han}/u;
 export function Terminal() {
   // Reduced motion skips the boot sequence and the name loop: everything
   // renders in its final state, derived below instead of typed.
-  const instant = useMediaQuery(REDUCED_MOTION_QUERY);
+  // Pausing from the title bar does the same until it is played again.
+  const reduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const motionPaused = useMotionPaused();
+  const instant = reduceMotion || motionPaused;
 
   // Sequenced boot
   const [stage, setStage] = useState<Stage>("cmd1");
@@ -301,11 +306,11 @@ export function Terminal() {
       aria-hidden
       style={{
         color: "var(--ink-faint)",
-        fontSize: 12,
+        fontSize: 14,
         minHeight: "1.5em",
       }}
     >
-      <span className="text-[var(--brand)]">❯ </span>
+      <span className="font-semibold text-[var(--brand-ink)]">❯ </span>
       {text}
       {active && text.length < full.length && (
         <BlinkCursor color="var(--ink-faint)" height="0.85em" />
@@ -338,13 +343,30 @@ export function Terminal() {
         </div>
         <div
           aria-hidden
-          className="flex-1 text-center text-xs text-[var(--ink-faint)]"
+          className="flex-1 text-center text-[13px] text-[var(--ink-faint)]"
           style={{ fontFamily: TERM_FONT }}
         >
           qihong@portfolio ~ %
         </div>
-        {/* Balances the traffic lights so the title stays centered. */}
-        <div aria-hidden className="w-[42px]" />
+        {/* The slot balances the traffic lights so the title stays centered.
+            Nothing loops under reduced motion, so there's nothing to pause. */}
+        <div className="flex w-[42px] justify-end">
+          {!reduceMotion && (
+            <button
+              type="button"
+              onClick={() => setMotionPaused(!motionPaused)}
+              aria-label={motionPaused ? "Play animations" : "Pause animations"}
+              title={motionPaused ? "Play animations" : "Pause animations"}
+              className="relative flex h-7 w-7 items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors duration-200 after:absolute after:-inset-2 after:content-[''] hover:text-[var(--brand-ink)]"
+            >
+              {motionPaused ? (
+                <Play size={14} aria-hidden />
+              ) : (
+                <Pause size={14} aria-hidden />
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
       <div
@@ -388,7 +410,7 @@ export function Terminal() {
             {cmdLine(view.cmd2, CMDS.about, view.stage === "cmd2")}
             <div
               aria-hidden
-              className="mt-2 flex flex-col gap-1 text-[13px] text-[var(--ink-muted)]"
+              className="mt-2 flex flex-col gap-1 text-[15px] text-[var(--ink-muted)]"
               style={{ minHeight: INFO_LINES.length * 24 }}
             >
               {INFO_LINES.map((_, i) => {
@@ -426,7 +448,7 @@ export function Terminal() {
                   <DashedLink
                     href={social.url}
                     tabIndex={done ? undefined : -1}
-                    className="text-[13px]"
+                    className="text-[15px]"
                   >
                     {label}/
                   </DashedLink>
@@ -443,12 +465,12 @@ export function Terminal() {
             className="mt-6"
             style={{
               color: "var(--ink-faint)",
-              fontSize: 12,
+              fontSize: 14,
               minHeight: "1.5em",
               animation: "fadeIn 0.4s ease both",
             }}
           >
-            <span className="text-[var(--brand)]">❯</span>
+            <span className="font-semibold text-[var(--brand-ink)]">❯</span>
             <BlinkCursor color="var(--ink-faint)" height="0.85em" />
           </div>
         )}

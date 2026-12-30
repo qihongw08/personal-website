@@ -24,7 +24,7 @@ export function Friends() {
             height={680}
           />
         </div>
-        <p className="mt-3 text-center text-xs text-[var(--ink-faint)]">
+        <p className="mt-3 text-center text-[13px] text-[var(--ink)]">
           <span className="hidden md:inline">
             Click to interact · Scroll to zoom · Drag to pan · Esc to exit
           </span>
