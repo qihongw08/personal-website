@@ -84,7 +84,7 @@ export const experience: Experience[] = [
     role: "Software Engineer Apprentice",
     company: "JPMorgan Chase & Co.",
     logo: "/logos/jpmorgan.png",
-    period: "November 2021 - July 2023",
+    period: "Nov 2021 – Jul 2023",
     status: "Archived",
     description:
       "Learned RESTful Java service development with Spring Boot through hands-on Test-Driven Development practice.",

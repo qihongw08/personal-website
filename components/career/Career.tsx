@@ -22,6 +22,26 @@ const BRUSH_PATH = (() => {
   return `M${left.join(" L")} L${right.reverse().join(" L")} Z`;
 })();
 
+// "Jun – Aug 2026" → heading "2026", months "Jun – Aug". A range that spans
+// years puts both in the heading: "2021–23".
+function splitPeriod(period: string): { years: string; months: string } {
+  const found = [...new Set(period.match(/\d{4}/g) ?? [])];
+  const years =
+    found.length > 1 ? `${found[0]}–${found[found.length - 1].slice(2)}` : (found[0] ?? "");
+  return { years, months: period.replace(/\s*\d{4}/g, "") };
+}
+
+type YearGroup = { years: string; entries: { exp: Experience; months: string }[] };
+
+// Consecutive jobs from the same year share one heading.
+const YEAR_GROUPS = experience.reduce<YearGroup[]>((groups, exp) => {
+  const { years, months } = splitPeriod(exp.period);
+  const last = groups[groups.length - 1];
+  if (last?.years === years) last.entries.push({ exp, months });
+  else groups.push({ years, entries: [{ exp, months }] });
+  return groups;
+}, []);
+
 const STATUS_CLASS: Record<Experience["status"], string> = {
   Active: "border-[rgba(6,95,70,0.35)] bg-[rgba(6,95,70,0.08)] text-[#065f46]",
   Incoming:
@@ -58,8 +78,25 @@ export function Career() {
         </div>
 
         <ol className="flex flex-col gap-12 md:gap-16">
-          {experience.map((exp) => (
-            <CareerEntry key={`${exp.company}-${exp.period}`} exp={exp} />
+          {YEAR_GROUPS.map((group) => (
+            <li
+              key={group.years}
+              className="grid gap-5 pl-9 lg:grid-cols-[180px_1fr] lg:gap-20 lg:pl-0"
+            >
+              {/* On lg+ the year stays put while its jobs scroll by. */}
+              <h3 className="m-0 font-display text-[32px] leading-none font-bold text-[var(--ink)] lg:sticky lg:top-28 lg:self-start lg:text-right lg:text-[40px]">
+                {group.years}
+              </h3>
+              <ol className="flex min-w-0 flex-col gap-8 md:gap-12">
+                {group.entries.map(({ exp, months }) => (
+                  <CareerEntry
+                    key={`${exp.company}-${exp.period}`}
+                    exp={exp}
+                    months={months}
+                  />
+                ))}
+              </ol>
+            </li>
           ))}
         </ol>
       </div>
@@ -67,34 +104,17 @@ export function Career() {
   );
 }
 
-function CareerEntry({ exp }: { exp: Experience }) {
-  const year = exp.period.match(/\d{4}$/)?.[0];
-
+function CareerEntry({ exp, months }: { exp: Experience; months: string }) {
   return (
-    <li className="career-entry relative grid gap-4 pl-9 lg:grid-cols-[180px_1fr] lg:gap-20 lg:pl-0">
+    <li className="career-entry relative">
       {/* A hollow ring waits on the line; the ink dot lands in it as the
           brush arrives. */}
       <span
         aria-hidden
-        className="absolute top-[14px] left-[2px] h-[15px] w-[15px] rounded-full border-2 border-[var(--brand-ink)] bg-[var(--surface)] lg:left-[212px]"
+        className="absolute top-[14px] -left-[34px] h-[15px] w-[15px] rounded-full border-2 border-[var(--brand-ink)] bg-[var(--surface)] lg:-left-12"
       >
         <span className="career-stamp absolute inset-[1px] block rounded-full bg-[var(--brand-ink)]" />
       </span>
-
-      {/* On lg+ the date stays beside its card while the card scrolls by. */}
-      <div className="lg:sticky lg:top-28 lg:self-start lg:text-right">
-        {year && (
-          <div
-            aria-hidden
-            className="font-display text-[32px] leading-[1.2] font-bold text-[var(--ink)] lg:text-[44px] lg:leading-none"
-          >
-            {year}
-          </div>
-        )}
-        <div className="font-mono text-sm text-[var(--ink)] lg:mt-2">
-          {exp.period}
-        </div>
-      </div>
 
       <div className="career-card origin-top">
         <article className="paper-card rounded-xl p-5 md:p-8">
@@ -116,11 +136,14 @@ function CareerEntry({ exp }: { exp: Experience }) {
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <h3 className="m-0 font-display text-xl leading-tight font-bold text-[var(--ink)] md:text-[22px]">
+              <h4 className="m-0 font-display text-xl leading-tight font-bold text-[var(--ink)] md:text-[22px]">
                 {exp.company}
-              </h3>
+              </h4>
               <p className="mt-1 text-base font-medium text-[var(--brand-ink)]">
                 {exp.role}
+              </p>
+              <p className="mt-1 font-mono text-sm text-[var(--ink-muted)]">
+                {months}
               </p>
             </div>
             {exp.status !== "Archived" && (

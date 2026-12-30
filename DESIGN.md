@@ -277,7 +277,7 @@ Each section is a chapter (`content/chapters.ts`). `<SectionHeader chapter="…"
 Defined as `<SectionHeader>` in `components/shared/`.
 
 ### Career timeline
-An ordered list: a year and period that stick beside their card on lg+ (above it below lg), a brush spine with a ring per entry, and one `.paper-card` per role. The status pill shows only for Active and Incoming roles, since a past date already says the rest.
+Jobs are grouped by year. Each year appears once, sticking beside its jobs on lg+ and heading them below lg; the cards show months only. A range that spans years puts both in the heading (`2021–23`). A brush spine carries a ring per entry, with one `.paper-card` per role. The status pill shows only for Active and Incoming roles, since a past date already says the rest.
 
 ### Card spotlight
 Fine pointers only. `CardSpotlight` (one page-wide listener) writes `--spot-x/--spot-y` on the hovered `.glass-lift` card, and its `::before` paints a soft cyan light between the glass and the content. Siblings are never dimmed on hover: it dropped their text below AA.
